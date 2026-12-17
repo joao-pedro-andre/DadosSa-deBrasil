@@ -58,6 +58,29 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 
 **Limitações conhecidas:** a série de Zika localizada termina em 2023. Na série de dengue, a soma das UFs da Região Norte em 2020 diverge do subtotal regional publicado no mesmo arquivo; os valores individuais por UF foram preservados e essa divergência está registrada na metodologia da fonte no banco. Não se deve recalcular o subtotal regional desse ano até esclarecimento oficial. Na série de óbitos de chikungunya, a soma das UFs do Sudeste em 2026 (3) diverge do subtotal regional publicado (9); a diferença foi mantida sem redistribuição.
 
+### Atualização de COVID-19 e Influenza por microdados de SRAG
+
+O importador `scripts/import_srag_respiratory.py` agrega localmente os microdados oficiais de SRAG e envia ao Supabase somente totais por Brasil, UF e município de residência.
+
+- Influenza: 2010–2018 pelo SINAN Influenza Web; 2019 em diante pelo SIVEP-Gripe. A mudança de sistema é registrada na metodologia.
+- COVID-19: 2020 em diante pelo SIVEP-Gripe, classificação final `CLASSI_FIN=5`.
+- Influenza: classificação final `CLASSI_FIN=1`.
+- Hospitalizações: notificações de SRAG com a classificação etiológica correspondente.
+- Óbitos: somente registros com `EVOLUCAO=2`; óbitos por outras causas não são incluídos.
+- Ano: ano dos primeiros sintomas (`DT_SIN_PRI`); geografia: município de residência.
+- 2025–2026 são marcados como preliminares. Os dados oficiais podem sofrer revisões.
+- As séries representam SRAG hospitalizada; não incluem todos os casos leves ou moderados.
+
+Para executar no Windows, com Python 3.10 ou superior, configure `VITE_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` em `.env.local` na raiz do projeto e rode:
+
+```bash
+python scripts/import_srag_respiratory.py --start-year 2010 --end-year 2026
+```
+
+O script valida e processa todos os arquivos antes de iniciar as gravações. A chave `service_role` deve permanecer apenas no arquivo local, nunca no frontend, no GitHub ou em mensagens. A reimportação usa upsert para evitar duplicar os agregados.
+
+Fontes oficiais: [SRAG 2009–2012](https://dadosabertos.saude.gov.br/dataset/srag-2009-2012), [SRAG 2013–2018](https://dadosabertos.saude.gov.br/dataset/srag-2013-2018) e [SRAG 2019–2026](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026).
+
 ### Mapa
 
 A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual. COVID-19 e Influenza foram importadas como hospitalizações e óbitos por SRAG, exclusivamente nacionais, com 2024 parcial até a SE9. Essas séries não representam casos leves ou moderados sem hospitalização. Tuberculose foi importada como casos novos nacionais, não coeficientes de incidência. Malária considera apenas casos autóctones, excluindo importados. Febre amarela está representada por um único total nacional do período sazonal 2024/2025; não há série anual contínua nem detalhamento estadual importado nesta versão.
