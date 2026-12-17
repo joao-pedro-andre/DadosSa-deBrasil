@@ -20,6 +20,9 @@ const brazilMap = brazil as unknown as { viewBox: string; locations: { id: strin
 function App() {
   const [diseases, setDiseases] = useState<Disease[]>([])
   const [records, setRecords] = useState<RecordRow[]>([])
+  const [municipalityRecords, setMunicipalityRecords] = useState<RecordRow[]>([])
+  const [municipalityLoading, setMunicipalityLoading] = useState(false)
+  const [municipalityLoaded, setMunicipalityLoaded] = useState(false)
   const [selectedDisease, setSelectedDisease] = useState('all')
   const [selectedYear, setSelectedYear] = useState('all')
   const [selectedMetric, setSelectedMetric] = useState<'cases' | 'deaths'>('cases')
@@ -98,7 +101,7 @@ function App() {
         const { data, error: pageError } = await client
           .from('epidemiological_records')
           .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
-          .or('area_type.eq.country,area_type.eq.state,area_type.eq.municipality', { foreignTable: 'geographic_areas' })
+          .or('area_type.eq.country,area_type.eq.state', { foreignTable: 'geographic_areas' })
           .gt('id', lastId)
           .order('id')
           .limit(pageSize)
@@ -130,6 +133,41 @@ function App() {
     load()
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    if (activeNav !== 'Comparações' || municipalityLoaded || !supabase) return
+    let alive = true
+    async function loadMunicipalities() {
+      setMunicipalityLoading(true)
+      const allMunicipalRecords: RecordRow[] = []
+      let lastId = 0
+      let finished = false
+      while (!finished) {
+        const { data, error: pageError } = await supabase!
+          .from('epidemiological_records')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
+          .eq('area_type', 'municipality', { foreignTable: 'geographic_areas' })
+          .gt('id', lastId)
+          .order('id')
+          .limit(1000)
+        if (pageError) {
+          if (alive) setError(pageError.message)
+          break
+        }
+        const page = (data ?? []) as RecordRow[]
+        allMunicipalRecords.push(...page)
+        if (page.length < 1000) finished = true
+        else lastId = page[page.length - 1].id
+      }
+      if (alive) {
+        setMunicipalityRecords(allMunicipalRecords)
+        setMunicipalityLoaded(true)
+        setMunicipalityLoading(false)
+      }
+    }
+    loadMunicipalities()
+    return () => { alive = false }
+  }, [activeNav, municipalityLoaded])
 
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
@@ -228,12 +266,12 @@ function App() {
   }))
 
   // Comparação municipal: lista e séries vêm exclusivamente dos registros municipais do Supabase.
-  const municipalityComparableDiseases = diseases.filter(d => records.some(r =>
+  const municipalityComparableDiseases = diseases.filter(d => municipalityRecords.some(r =>
     r.disease_id === d.id && r.metric === municipalityCompareMetric && getArea(r)?.area_type === 'municipality'
   ))
   const activeMunicipalityDisease = municipalityComparableDiseases.some(d => d.id === municipalityCompareDisease)
     ? municipalityCompareDisease : municipalityComparableDiseases[0]?.id ?? ''
-  const availableMunicipalityRows = records.filter(r =>
+  const availableMunicipalityRows = municipalityRecords.filter(r =>
     r.disease_id === activeMunicipalityDisease && r.metric === municipalityCompareMetric &&
     getArea(r)?.area_type === 'municipality' &&
     (selectedYear === 'all' || String(r.reference_year) === selectedYear)
