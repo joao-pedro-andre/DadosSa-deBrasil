@@ -174,8 +174,7 @@ function App() {
     { label: 'Detalhamento municipal', icon: MapPin },
     { label: 'Comparações', icon: BarChart3 },
     { label: 'Análise regional', icon: Globe2 },
-    { label: 'Fontes de dados', icon: Database }, 
-    { label: 'Metodologia', icon: BookOpen },
+    { label: 'Fontes e metodologia', icon: Database },
   ]
 
   return (
@@ -228,7 +227,7 @@ function App() {
 
           <section className="filter-bar">
             <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
-            <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{[...diseases].sort((a,b) => a.name.localeCompare(b.name, "pt-BR")).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
             <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [getArea(r)?.ibge_code, getArea(r)?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
             <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
             <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
@@ -382,6 +381,38 @@ function App() {
             </>}
           </section>}
 
+
+          {activeNav === 'Fontes e metodologia' && <section className="panel analysis-panel source-methodology">
+            <div className="panel-heading"><div><span className="panel-kicker">TRANSPARÊNCIA DOS DADOS</span><h2>Fontes e metodologia</h2><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p></div></div>
+            <div className="source-methodology-intro">Os dados são apresentados conforme a definição de cada sistema oficial. Notificações, casos prováveis, resultados positivos e hospitalizações não são medidas equivalentes e não devem ser somados entre doenças.</div>
+            <div className="source-methodology-list">
+              {diseases.map(d => {
+                const diseaseRows = records.filter(r => r.disease_id === d.id)
+                const yearsAvailable = diseaseRows.map(r => r.reference_year)
+                const latest = [...diseaseRows].sort((a,b) => b.reference_year-a.reference_year)[0]
+                const details: Record<string,{origin:string;definition:string}> = {
+                  dengue:{origin:'SINAN — Ministério da Saúde',definition:'Casos prováveis registrados na vigilância epidemiológica.'},
+                  chikungunya:{origin:'SINAN — base CHIKBR / DATASUS',definition:'Notificações não descartadas; não representam exclusivamente casos confirmados nem pessoas únicas.'},
+                  zika:{origin:'SINAN — Ministério da Saúde',definition:'Registros de vigilância epidemiológica conforme a classificação publicada.'},
+                  malaria:{origin:'SIVEP-Malária — Ministério da Saúde',definition:'Notificações positivas no sistema; podem representar exames/notificações, não necessariamente pessoas únicas.'},
+                  'covid-19':{origin:'SIVEP-Gripe — Ministério da Saúde',definition:'Hospitalizações por Síndrome Respiratória Aguda Grave (SRAG) associadas à COVID-19.'},
+                  influenza:{origin:'SIVEP-Gripe — Ministério da Saúde',definition:'Hospitalizações por SRAG associadas à influenza.'},
+                  tuberculose:{origin:'SINAN — Ministério da Saúde',definition:'Registros de tuberculose conforme a definição da vigilância nacional.'},
+                  hanseniase:{origin:'SINAN / Ministério da Saúde',definition:'Casos novos, conforme a definição epidemiológica adotada.'},
+                  'febre-amarela':{origin:'Ministério da Saúde — vigilância epidemiológica',definition:'Registros conforme a classificação oficial disponível.'}
+                }
+                const detail = details[d.slug] ?? {origin:'Fonte oficial do Ministério da Saúde',definition:d.description || 'Indicador conforme a definição publicada pela fonte oficial.'}
+                const period = yearsAvailable.length ? String(Math.min(...yearsAvailable)) + '–' + String(Math.max(...yearsAvailable)) : 'Sem série importada'
+                const status = !latest ? 'Aguardando dados' : latest.data_status === 'preliminary' ? 'Preliminar · ' + latest.reference_year : 'Dados disponíveis até ' + latest.reference_year
+                return <article className="source-methodology-card" key={d.id}>
+                  <div className="source-methodology-title"><h3>{d.name}</h3><span className={latest?.data_status === 'preliminary' ? 'source-status preliminary' : latest ? 'source-status available' : 'source-status pending'}>{status}</span></div>
+                  <dl><div><dt>Origem</dt><dd>{detail.origin}</dd></div><div><dt>Definição do indicador</dt><dd>{detail.definition}</dd></div><div><dt>Período de referência</dt><dd>{period}</dd></div><div><dt>Status de atualização</dt><dd>{status}{latest?.updated_at_source ? ' · Fonte atualizada em ' + new Date(latest.updated_at_source + 'T00:00:00').toLocaleDateString('pt-BR') : ''}</dd></div></dl>
+                </article>
+              })}
+            </div>
+            <p className="analysis-disclaimer">A disponibilidade varia por doença, localidade e ano. Períodos sem registros não devem ser interpretados automaticamente como ausência de casos. Consulte a fonte oficial para detalhes, revisões e limitações de cada base.</p>
+          </section>}
+
           {activeNav === 'Análise regional' && <section className="panel analysis-panel">
             <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO REGIONAL</span><h2>Como os registros se distribuem pelo Brasil?</h2><p>Agregação das unidades federativas com dados disponíveis — {regionalYear ?? 'sem ano disponível'}.</p></div></div>
             <div className="analysis-controls">
@@ -398,7 +429,7 @@ function App() {
 
           <section className="bottom-grid">
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. O mapa estadual e os limites municipais interativos já estão disponíveis. A camada epidemiológica municipal será ativada conforme a entrada de dados oficiais nesse nível.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
-            <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
+            <button className="panel bottom-card" onClick={() => setActiveNav("Fontes e metodologia")}><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">CONSULTAR DOCUMENTAÇÃO →</span></div></button>
           </section>
 
           <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
