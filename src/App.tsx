@@ -664,7 +664,7 @@ function DiseaseSheet({ disease, records, selectedYear, selectedArea, metric, ca
     {mapRows.length ? <div className="disease-detail-map"><svg viewBox={brazilMap.viewBox} role="img" aria-label={'Mapa de registros de '+disease.name}>{brazilMap.locations.map(loc=>{const uf=loc.id.toUpperCase();const v=values.get(uf);const opacity=v===undefined?0.12:0.25+0.75*v/max;return <path key={uf} d={loc.path} fill={v===undefined?'#23384b':'rgba(53,213,196,'+opacity+')'} stroke="#7895a9" strokeWidth="1"><title>{loc.name+': '+(v===undefined?'sem dado':v.toLocaleString('pt-BR'))}</title></path>})}</svg><div className="disease-state-grid">{brazilMap.locations.map(loc=><div key={loc.id}><span>{loc.id.toUpperCase()}</span><strong>{values.has(loc.id.toUpperCase())?values.get(loc.id.toUpperCase())!.toLocaleString('pt-BR'):'—'}</strong></div>)}</div></div> : <EmptyState title="Mapa estadual indisponível" text="Esta doença ainda não possui registros por UF para o indicador e período selecionados."/>}
     <div className="panel-heading disease-detail-subheading"><div><span className="panel-kicker">FONTES E METODOLOGIA</span><h2>Origem e interpretação</h2></div></div>
     <p className="analysis-disclaimer">{source[disease.slug] || 'Fonte oficial de vigilância epidemiológica. Consulte a documentação da base para detalhes do indicador.'} Os dados seguem a definição da fonte. Períodos sem registros não significam necessariamente ausência da doença.</p>
-    <div className="disease-detail-actions"><strong>{total.toLocaleString('pt-BR')} registros no recorte atual</strong></div>
+    <div className="disease-detail-actions"><span>Os níveis nacional e estadual são apresentados separadamente; seus valores não devem ser somados entre si.</span></div>
   </section>
 }
 
