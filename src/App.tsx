@@ -173,34 +173,6 @@ function App() {
     return () => { alive = false }
   }, [activeNav, municipalityAreasLoaded])
 
-  useEffect(() => {
-    if (activeNav !== 'Comparações' || !supabase || !activeMunicipalityDisease || !activeMunicipalityA || !activeMunicipalityB) return
-    let alive = true
-    async function loadSelectedMunicipalities() {
-      setMunicipalityLoading(true)
-      setMunicipalityError('')
-      try {
-        const { data, error: queryError } = await supabase!
-          .from('epidemiological_records')
-          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
-          .eq('disease_id', activeMunicipalityDisease)
-          .eq('metric', municipalityCompareMetric)
-          .in('geographic_area_id', [activeMunicipalityA, activeMunicipalityB])
-          .order('reference_year')
-        if (queryError) throw queryError
-        if (alive) setMunicipalityRecords((data ?? []) as RecordRow[])
-      } catch (e) {
-        if (alive) {
-          setMunicipalityRecords([])
-          setMunicipalityError(e instanceof Error ? e.message : 'Falha ao consultar os dados dos municípios selecionados.')
-        }
-      } finally {
-        if (alive) setMunicipalityLoading(false)
-      }
-    }
-    loadSelectedMunicipalities()
-    return () => { alive = false }
-  }, [activeNav, activeMunicipalityDisease, municipalityCompareMetric, activeMunicipalityA, activeMunicipalityB])
 
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
@@ -319,8 +291,8 @@ function App() {
   const municipalityInfoB = municipalityOptions.find(([code]) => code === activeMunicipalityB)?.[1]
   const municipalityNameA = municipalityInfoA ? `${municipalityInfoA.name} (${municipalityInfoA.uf})` : 'Município A'
   const municipalityNameB = municipalityInfoB ? `${municipalityInfoB.name} (${municipalityInfoB.uf})` : 'Município B'
-  const municipalityRowsA = availableMunicipalityRows.filter(r => getArea(r)?.ibge_code === activeMunicipalityA)
-  const municipalityRowsB = availableMunicipalityRows.filter(r => getArea(r)?.ibge_code === activeMunicipalityB)
+  const municipalityRowsA = availableMunicipalityRows.filter(r => r.geographic_area_id === activeMunicipalityA)
+  const municipalityRowsB = availableMunicipalityRows.filter(r => r.geographic_area_id === activeMunicipalityB)
   const municipalityLatestA = [...municipalityRowsA].sort((a,b) => b.reference_year-a.reference_year)[0]
   const municipalityLatestB = [...municipalityRowsB].sort((a,b) => b.reference_year-a.reference_year)[0]
   const municipalityComparisonYears = Array.from(new Set([...municipalityRowsA, ...municipalityRowsB].map(r => r.reference_year))).sort((a,b) => a-b)
@@ -329,6 +301,35 @@ function App() {
     municipalityA: municipalityRowsA.find(r => r.reference_year === year)?.value ?? null,
     municipalityB: municipalityRowsB.find(r => r.reference_year === year)?.value ?? null,
   }))
+  useEffect(() => {
+    if (activeNav !== 'Comparações' || !supabase || !activeMunicipalityDisease || !activeMunicipalityA || !activeMunicipalityB) return
+    let alive = true
+    async function loadSelectedMunicipalities() {
+      setMunicipalityLoading(true)
+      setMunicipalityError('')
+      try {
+        const { data, error: queryError } = await supabase!
+          .from('epidemiological_records')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
+          .eq('disease_id', activeMunicipalityDisease)
+          .eq('metric', municipalityCompareMetric)
+          .in('geographic_area_id', [activeMunicipalityA, activeMunicipalityB])
+          .order('reference_year')
+        if (queryError) throw queryError
+        if (alive) setMunicipalityRecords((data ?? []) as RecordRow[])
+      } catch (e) {
+        if (alive) {
+          setMunicipalityRecords([])
+          setMunicipalityError(e instanceof Error ? e.message : 'Falha ao consultar os dados dos municípios selecionados.')
+        }
+      } finally {
+        if (alive) setMunicipalityLoading(false)
+      }
+    }
+    loadSelectedMunicipalities()
+    return () => { alive = false }
+  }, [activeNav, activeMunicipalityDisease, municipalityCompareMetric, activeMunicipalityA, activeMunicipalityB])
+
 
   const ufRegion: Record<string,string> = {
     AC:'Norte', AP:'Norte', AM:'Norte', PA:'Norte', RO:'Norte', RR:'Norte', TO:'Norte',
