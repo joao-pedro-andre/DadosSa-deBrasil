@@ -156,6 +156,7 @@ function App() {
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
     { label: 'Doenças', icon: HeartPulse },
+    { label: 'Visão territorial', icon: Globe2 },
     { label: 'Mapa epidemiológico', icon: MapIcon },
     { label: 'Comparações', icon: BarChart3 },
     { label: 'Análise regional', icon: Globe2 },
@@ -250,8 +251,21 @@ function App() {
             </div>
           </section>
 
-          {activeNav === 'Mapa epidemiológico' && <section className="panel" style={{marginTop:22,padding:24}}>
-            <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>Mapa epidemiológico por estado</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
+          {activeNav === 'Visão territorial' && <section className="panel territorial-overview">
+            <div className="panel-heading"><div><span className="panel-kicker">INTELIGÊNCIA GEOGRÁFICA</span><h2>Panorama epidemiológico por região</h2><p>Distribuição dos registros estaduais disponíveis no Supabase.</p></div><span className="territorial-year">{regionalYear ?? '—'}</span></div>
+            {selectedDisease === 'all' ? <EmptyState title="Escolha uma doença" text="Selecione uma doença no filtro superior para visualizar a distribuição territorial sem misturar indicadores diferentes."/> : regionalRows.length === 0 ? <EmptyState title="Sem cobertura territorial para esta seleção" text="Não há registros por estado para a doença, métrica e período selecionados. Os totais nacionais não são redistribuídos artificialmente entre regiões."/> : <>
+              <div className="territorial-region-grid">
+                {regionalData.map(item => <button className="territorial-region-card" key={item.region} onClick={() => setActiveNav('Análise regional')}>
+                  <span>{item.region}</span><strong>{item.value.toLocaleString('pt-BR')}</strong><small>{item.states} de {item.region === 'Norte' ? 7 : item.region === 'Nordeste' ? 9 : item.region === 'Centro-Oeste' ? 4 : item.region === 'Sudeste' ? 4 : 3} UFs com registros</small>
+                  <i><b style={{width:`${regionalTotal ? item.value / regionalTotal * 100 : 0}%`}}/></i>
+                </button>)}
+              </div>
+              <div className="territorial-coverage"><div><b>{new Set(regionalRows.map(r => getArea(r)?.state_uf)).size}/27</b><span>unidades federativas com dados</span></div><div><b>{regionalTotal.toLocaleString('pt-BR')}</b><span>registros estaduais somados</span></div><div><b>{regionalYear}</b><span>ano de referência exibido</span></div></div>
+              <p className="territorial-note">A distribuição considera somente UFs com registros publicados. Estados sem dados não são tratados como zero; os números representam contagens, não taxas por população.</p>
+            </>}
+          </section>}
+          {(activeNav === 'Mapa epidemiológico' || activeNav === 'Visão territorial') && <section className="panel" style={{marginTop:22,padding:24}}>
+            <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>{activeNav === 'Visão territorial' ? 'Explore os estados brasileiros' : 'Mapa epidemiológico por estado'}</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
             {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : <div className="interactive-map-layout">
               <div className="map-visual-column">
                 <div className="map-instruction"><span className="map-pulse" /> Explore o território: passe o mouse, selecione estados e use os controles de zoom.</div>
