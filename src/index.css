@@ -601,3 +601,16 @@ select{color-scheme:dark}
 .state-comparison-panel .comparison-kpi span{line-height:1.45}
 @media(max-width:900px){.state-comparison-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.state-comparison-controls{grid-template-columns:1fr}.state-comparison-panel{padding:16px}.state-comparison-panel .comparison-kpis{grid-template-columns:1fr}}
+
+
+/* Apresentação aprimorada dos gráficos de comparação */
+.comparison-chart-shell{margin:18px 0 10px;padding:18px 18px 10px;border:1px solid #29465f;border-radius:15px;background:linear-gradient(155deg,rgba(20,46,68,.78),rgba(11,29,46,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.comparison-chart-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:0 5px 5px}
+.comparison-chart-heading h3{margin:5px 0 4px;color:#eaf3fb;font:700 16px Manrope,sans-serif;letter-spacing:-.25px}
+.comparison-chart-heading p{margin:0;color:#8fa9c0;font-size:11px;line-height:1.55}
+.chart-period-pill{flex:none;padding:7px 10px;border:1px solid #35536c;border-radius:999px;background:#102a40;color:#b8cede;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.comparison-chart{height:370px;margin-top:8px}
+.comparison-chart .recharts-legend-item-text{color:#c4d4e3!important;padding-left:3px}
+.comparison-chart .recharts-cartesian-axis-tick text{font-variant-numeric:tabular-nums}
+.comparison-chart .recharts-line path{filter:drop-shadow(0 1px 3px rgba(0,0,0,.22))}
+@media(max-width:700px){.comparison-chart-shell{padding:14px 10px 8px}.comparison-chart-heading{padding:0 3px;gap:8px}.comparison-chart-heading h3{font-size:14px}.comparison-chart-heading p{font-size:10px}.chart-period-pill{font-size:9px;padding:6px 8px}.comparison-chart{height:330px}}
