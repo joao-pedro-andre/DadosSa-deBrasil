@@ -36,7 +36,7 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 
 | Doença | Período | Cobertura | Observação |
 |---|---:|---|---|
-| Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
+| Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis por Brasil e UFs; óbitos confirmados apenas no Brasil até validação da série estadual. 2026 até SE43, preliminar |
 | Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
 | Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |
 
