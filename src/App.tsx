@@ -146,6 +146,7 @@ function App() {
   }).filter(item => item.records > 0).sort((a, b) => b.value - a.value)
   const panoramaMax = Math.max(1, ...panoramaByDisease.map(item => item.value))
   const panoramaRecordCount = panoramaByDisease.reduce((sum, item) => sum + item.records, 0)
+  const exportRows = filtered.filter(r => r.metric === selectedMetric)
   const comparableDiseases = diseases.filter(d => nationalRows.some(r => r.disease_id === d.id && r.metric === compareMetric))
   const defaultCompareA = comparableDiseases.find(d => d.slug === 'dengue')?.id ?? comparableDiseases[0]?.id ?? ''
   const defaultCompareB = comparableDiseases.find(d => d.id !== (compareDiseaseA || defaultCompareA))?.id ?? ''
@@ -595,6 +596,35 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
       </aside>
     </div>}
   </section>
+}
+
+
+function downloadDataset(rows: RecordRow[], diseases: Disease[], format: 'csv' | 'xls') {
+  const headers = ['Doença','Código IBGE','Localidade','UF','Ano','Período','Indicador','Valor','Status','Atualização da fonte']
+  const values = rows.map(r => {
+    const area = getArea(r)
+    return [diseases.find(d => d.id === r.disease_id)?.name ?? '', area?.ibge_code ?? '', area?.name ?? '', area?.state_uf ?? '', r.reference_year, r.reference_period ?? '', r.metric, Number(r.value), r.data_status, r.updated_at_source ?? '']
+  })
+  let content = ''
+  let mime = ''
+  if (format === 'csv') {
+    const quote = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"'
+    content = '\uFEFF' + [headers, ...values].map(row => row.map(quote).join(';')).join('\r\n')
+    mime = 'text/csv;charset=utf-8;'
+  } else {
+    const xml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const cell = (v: unknown) => '<Cell><Data ss:Type="' + (typeof v === 'number' ? 'Number' : 'String') + '">' + xml(v) + '</Data></Cell>'
+    const table = [headers, ...values].map(row => '<Row>' + row.map(cell).join('') + '</Row>').join('')
+    content = '<?xml version="1.0" encoding="UTF-8"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Dados"><Table>' + table + '</Table></Worksheet></Workbook>'
+    mime = 'application/vnd.ms-excel;charset=utf-8;'
+  }
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'dadossaude-brasil.' + format
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 function MetricCard({ label, value, icon: Icon, tone, foot }: { label: string; value: string; icon: typeof Activity; tone: string; foot: string }) {
