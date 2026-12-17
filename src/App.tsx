@@ -110,7 +110,7 @@ function App() {
   const latestStatus = latestRecord?.data_status === 'preliminary' ? `Preliminar${latestRecord.reference_period ? ` — ${latestRecord.reference_period}` : ''}` : latestRecord?.updated_at_source ? `Fonte atualizada em ${new Date(`${latestRecord.updated_at_source}T00:00:00`).toLocaleDateString('pt-BR')}` : 'Conforme publicação oficial'
   const diseaseCount = diseases.length
   const selectedDiseaseInfo = diseases.find(d => d.id === selectedDisease)
-  const casesLabel = selectedDiseaseInfo?.slug === 'hanseniase' ? 'Casos novos' : ['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Hospitalizações por SRAG' : ['dengue', 'chikungunya', 'zika'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Casos prováveis' : 'Casos / registros'
+  const casesLabel = selectedDiseaseInfo?.slug === 'malaria' ? 'Notificações positivas SIVEP' : selectedDiseaseInfo?.slug === 'hanseniase' ? 'Casos novos' : ['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Hospitalizações por SRAG' : ['dengue', 'chikungunya', 'zika'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Casos prováveis' : 'Casos / registros'
   const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : (() => { const match = records.find(r => getArea(r)?.ibge_code === selectedArea); return match ? getArea(match)?.name : undefined })() ?? 'Unidade federativa'
   const mapCandidates = selectedDisease === 'all' ? [] : records.filter(r => r.disease_id === selectedDisease && r.metric === selectedMetric && getArea(r)?.area_type === 'state' && (selectedYear === 'all' || String(r.reference_year) === selectedYear))
   const mapYear = selectedYear === 'all' ? (mapCandidates.length ? Math.max(...mapCandidates.map(r => r.reference_year)) : null) : Number(selectedYear)
