@@ -422,6 +422,16 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
   const visible = places.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
   const picked = places.find(p => p.code === selected)
   const diseaseName = diseases.find(d => d.id === diseaseId)?.name || 'Doença selecionada'
+  const municipalRows = useMemo(() => records.filter(r =>
+    getArea(r)?.area_type === 'municipality' && r.disease_id === diseaseId && r.metric === metric &&
+    (year === 'all' || String(r.reference_year) === year)
+  ), [records,diseaseId,metric,year])
+  const municipalMapYear = year === 'all'
+    ? (municipalRows.length ? Math.max(...municipalRows.map(r => r.reference_year)) : null)
+    : Number(year)
+  const municipalMapRows = municipalMapYear === null ? [] : municipalRows.filter(r => r.reference_year === municipalMapYear)
+  const municipalValueByCode = useMemo(() => new Map(municipalMapRows.map(r => [getArea(r)?.ibge_code ?? '', Number(r.value)])), [municipalMapRows])
+  const municipalMax = Math.max(1,...Array.from(municipalValueByCode.values()))
   const epi = records.filter(r => getArea(r)?.area_type === 'municipality' && getArea(r)?.ibge_code === selected && r.disease_id === diseaseId && r.metric === metric && (year === 'all' || String(r.reference_year) === year)).sort((a,b) => b.reference_year-a.reference_year)[0]
   const coverage = new Set(records.filter(r => getArea(r)?.area_type === 'municipality' && r.disease_id === diseaseId && r.metric === metric).map(r => getArea(r)?.ibge_code)).size
   const bounds = useMemo(() => {
@@ -451,14 +461,19 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
     {!stateUf ? <EmptyState title="Escolha um estado" text="O mapa municipal é carregado por UF para manter a navegação leve."/> : loadingMap ? <EmptyState title="Carregando municípios" text={'Buscando os limites geográficos de '+stateUf+'.'}/> : error ? <EmptyState title="Mapa indisponível" text={error}/> :
     <div className="municipal-layout">
       <div className="municipal-map-wrap">
-        <div className="municipal-map-caption"><span>{places.length.toLocaleString('pt-BR')} municípios mapeados em {stateUf}</span><small>Clique em uma área</small></div>
-        {bounds && <svg className="municipal-svg" viewBox="0 0 1000 700" role="group" aria-label={'Mapa municipal de '+stateUf}>{places.map(p=><path key={p.code} d={path(p.f)} className={'municipal-shape '+(selected===p.code?'selected':'')} onClick={()=>setSelected(p.code)} role="button" tabIndex={0} aria-label={p.name} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(p.code)}}}><title>{p.name}</title></path>)}</svg>}
-        <p className="map-attribution">Malha geográfica derivada do IBGE · projeto br-geojson · licença CC0 1.0.</p>
+        <div className="municipal-map-caption"><span>{places.length.toLocaleString('pt-BR')} municípios mapeados em {stateUf}</span><small>{municipalMapYear ? `Casos prováveis · ${municipalMapYear}` : 'Sem série municipal importada'}</small></div>
+        {bounds && <svg className="municipal-svg" viewBox="0 0 1000 700" role="group" aria-label={'Mapa municipal de '+stateUf}>{places.map(p=>{
+          const value=municipalValueByCode.get(p.code)
+          const opacity=value === undefined ? 0.16 : 0.28 + (value/municipalMax)*0.72
+          return <path key={p.code} d={path(p.f)} className={'municipal-shape '+(selected===p.code?'selected':'')+(value!==undefined?' has-data':'')} style={value!==undefined?{fill:`rgba(39,169,158,${opacity})`}:undefined} onClick={()=>setSelected(p.code)} role="button" tabIndex={0} aria-label={p.name} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(p.code)}}}><title>{p.name}{value!==undefined?` · ${value.toLocaleString('pt-BR')} casos em ${municipalMapYear}`:' · Sem dado municipal para o período'}</title></path>
+        })}</svg>}
+        <div className="municipal-map-legend"><span><i className="map-no-data"/> Sem dado</span><span><i className="map-with-data"/> Menor volume</span><span><i className="map-high-data"/> Maior volume</span></div>
+        <p className="map-attribution">Malha geográfica derivada do IBGE · projeto br-geojson · licença CC0 1.0. Dados epidemiológicos: SINAN/Ministério da Saúde.</p>
       </div>
       <aside className="municipal-detail"><span className="map-detail-kicker">DETALHE MUNICIPAL</span>
         {picked ? <><h3>{picked.name}</h3><small>Código IBGE: {picked.code} · {stateUf}</small><strong>{epi ? Number(epi.value).toLocaleString('pt-BR') : '—'}</strong><span className="municipal-metric">{epi ? diseaseName+' · '+metric+' · '+epi.reference_year : 'Sem registro epidemiológico municipal importado'}</span></> : <p>Selecione um município no mapa ou na lista para ver seus detalhes.</p>}
         <div className="municipal-coverage"><b>{coverage.toLocaleString('pt-BR')}</b><span>municípios com registros na seleção atual</span></div>
-        <p className="municipal-disclaimer">O banco atual possui registros nacionais e estaduais, mas ainda não contém uma série epidemiológica municipal validada para {diseaseName}. Os limites são exibidos sem atribuir valores fictícios às cidades.</p>
+        <p className="municipal-disclaimer">{coverage > 0 ? `Cobertura municipal disponível para ${diseaseName}. O mapa representa casos absolutos por município de residência, não incidência populacional.` : `Ainda não há série epidemiológica municipal importada para ${diseaseName}. A malha geográfica é exibida sem atribuir valores fictícios às cidades.`} Os totais municipais não devem ser somados aos totais estaduais ou nacionais já existentes, pois pertencem a níveis geográficos e processos de agregação distintos.</p>
       </aside>
     </div>}
   </section>
