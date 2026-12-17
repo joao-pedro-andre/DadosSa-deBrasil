@@ -146,7 +146,7 @@ function App() {
         const { data, error: pageError } = await supabase!
           .from('epidemiological_records')
           .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
-          .eq('area_type', 'municipality', { foreignTable: 'geographic_areas' })
+          .eq('geographic_areas.area_type', 'municipality')
           .gt('id', lastId)
           .order('id')
           .limit(1000)
