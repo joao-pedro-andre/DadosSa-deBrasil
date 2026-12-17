@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
-  ChevronDown, CircleHelp, Database, FileText, Filter, Globe2,
+  ChevronDown, CircleHelp, Database, FileText, Filter, Globe2, MapPin,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
   SlidersHorizontal, Stethoscope, Syringe, TrendingUp
 } from 'lucide-react'
@@ -158,6 +158,7 @@ function App() {
     { label: 'Doenças', icon: HeartPulse },
     { label: 'Visão territorial', icon: Globe2 },
     { label: 'Mapa epidemiológico', icon: MapIcon },
+    { label: 'Detalhamento municipal', icon: MapPin },
     { label: 'Comparações', icon: BarChart3 },
     { label: 'Análise regional', icon: Globe2 },
     { label: 'Fontes de dados', icon: Database }, 
@@ -349,6 +350,8 @@ function App() {
               </aside>
             </div>}
           </section>}
+          {activeNav === 'Detalhamento municipal' && <MunicipalityExplorer stateUf={Object.entries(ufToIbge).find(([, code]) => code === selectedArea)?.[0] ?? ''} diseaseId={selectedDisease} year={selectedYear} metric={selectedMetric} records={records} diseases={diseases} onSelectState={uf => setSelectedArea(ufToIbge[uf] ?? 'BR')} />}
+
           {activeNav === 'Comparações' && <section className="panel analysis-panel">
             <div className="panel-heading"><div><span className="panel-kicker">ANÁLISE COMPARATIVA</span><h2>Compare a evolução de duas doenças</h2><p>Comparação de séries nacionais publicadas para o mesmo indicador.</p></div></div>
             <div className="analysis-controls">
@@ -381,7 +384,7 @@ function App() {
           </section>}
 
           <section className="bottom-grid">
-            <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. A visualização cartográfica e o detalhamento municipal serão as próximas etapas.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
+            <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. O mapa estadual e os limites municipais interativos já estão disponíveis. A camada epidemiológica municipal será ativada conforme a entrada de dados oficiais nesse nível.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
           </section>
 
@@ -390,6 +393,75 @@ function App() {
       </main>
     </div>
   )
+}
+
+
+type MunicipalFeature = { properties?: Record<string, unknown>; geometry: { type: string; coordinates: any } }
+function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, diseases, onSelectState }: { stateUf:string; diseaseId:string; year:string; metric:string; records:RecordRow[]; diseases:Disease[]; onSelectState:(uf:string)=>void }) {
+  const [features,setFeatures] = useState<MunicipalFeature[]>([])
+  const [loadingMap,setLoadingMap] = useState(false)
+  const [error,setError] = useState('')
+  const [selected,setSelected] = useState('')
+  const [search,setSearch] = useState('')
+  useEffect(() => {
+    let live = true
+    setFeatures([]); setSelected(''); setError('')
+    if (!stateUf) return () => { live = false }
+    setLoadingMap(true)
+    fetch('https://cdn.jsdelivr.net/gh/henriquemalvar/br-geojson@main/dist/municipios/' + stateUf + '.geojson')
+      .then(r => { if (!r.ok) throw new Error('Falha ao carregar a malha municipal.'); return r.json() })
+      .then(data => { if (live) setFeatures(data.features || []) })
+      .catch(e => { if (live) setError(e.message || 'Erro ao carregar o mapa.') })
+      .finally(() => { if (live) setLoadingMap(false) })
+    return () => { live = false }
+  },[stateUf])
+  const places = useMemo(() => features.map(f => {
+    const p=f.properties || {}
+    return { f, code:String(p.cd_geocmu || p.CD_GEOCMU || p.codigo_ibge || p.id || ''), name:String(p.nome || p.NM_MUNICIP || p.name || p.NM_MUN || 'Município') }
+  }).filter(x => x.code).sort((a,b) => a.name.localeCompare(b.name,'pt-BR')),[features])
+  const visible = places.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+  const picked = places.find(p => p.code === selected)
+  const diseaseName = diseases.find(d => d.id === diseaseId)?.name || 'Doença selecionada'
+  const epi = records.filter(r => getArea(r)?.area_type === 'municipality' && getArea(r)?.ibge_code === selected && r.disease_id === diseaseId && r.metric === metric && (year === 'all' || String(r.reference_year) === year)).sort((a,b) => b.reference_year-a.reference_year)[0]
+  const coverage = new Set(records.filter(r => getArea(r)?.area_type === 'municipality' && r.disease_id === diseaseId && r.metric === metric).map(r => getArea(r)?.ibge_code)).size
+  const bounds = useMemo(() => {
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity
+    features.forEach(f => {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
+      polys.forEach((poly:any) => poly.forEach((ring:number[][]) => ring.forEach(pt => {minX=Math.min(minX,pt[0]);minY=Math.min(minY,pt[1]);maxX=Math.max(maxX,pt[0]);maxY=Math.max(maxY,pt[1])})))
+    })
+    return Number.isFinite(minX) ? [minX,minY,maxX,maxY] : null
+  },[features])
+  const path = (f:MunicipalFeature) => {
+    if (!bounds) return ''
+    const b=bounds as number[], w=Math.max(b[2]-b[0],0.0001), h=Math.max(b[3]-b[1],0.0001)
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
+    return polys.map((poly:any) => poly.map((ring:number[][]) => ring.map((pt,i) => {
+      const x=18+(pt[0]-b[0])/w*964, y=18+(b[3]-pt[1])/h*664
+      return (i?'L':'M')+x.toFixed(2)+','+y.toFixed(2)
+    }).join(' ')+' Z').join(' ')).join(' ')
+  }
+  return <section className="panel analysis-panel municipal-explorer">
+    <div className="panel-heading"><div><span className="panel-kicker">MALHA MUNICIPAL · IBGE</span><h2>Explore os municípios brasileiros</h2><p>Selecione uma UF para visualizar seus limites e consultar a cobertura epidemiológica.</p></div></div>
+    <div className="municipal-controls">
+      <label>ESTADO<select value={stateUf} onChange={e=>onSelectState(e.target.value)}><option value="">Selecione</option>{Object.keys(ufToIbge).sort().map(uf=><option key={uf}>{uf}</option>)}</select></label>
+      <label>BUSCAR MUNICÍPIO<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome do município..." disabled={!stateUf}/></label>
+      <label>MUNICÍPIO<select value={selected} onChange={e=>setSelected(e.target.value)} disabled={!stateUf}><option value="">Selecione no mapa ou lista</option>{visible.map(p=><option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
+    </div>
+    {!stateUf ? <EmptyState title="Escolha um estado" text="O mapa municipal é carregado por UF para manter a navegação leve."/> : loadingMap ? <EmptyState title="Carregando municípios" text={'Buscando os limites geográficos de '+stateUf+'.'}/> : error ? <EmptyState title="Mapa indisponível" text={error}/> :
+    <div className="municipal-layout">
+      <div className="municipal-map-wrap">
+        <div className="municipal-map-caption"><span>{places.length.toLocaleString('pt-BR')} municípios mapeados em {stateUf}</span><small>Clique em uma área</small></div>
+        {bounds && <svg className="municipal-svg" viewBox="0 0 1000 700" role="group" aria-label={'Mapa municipal de '+stateUf}>{places.map(p=><path key={p.code} d={path(p.f)} className={'municipal-shape '+(selected===p.code?'selected':'')} onClick={()=>setSelected(p.code)} role="button" tabIndex={0} aria-label={p.name} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(p.code)}}}><title>{p.name}</title></path>)}</svg>}
+        <p className="map-attribution">Malha geográfica derivada do IBGE · projeto br-geojson · licença CC0 1.0.</p>
+      </div>
+      <aside className="municipal-detail"><span className="map-detail-kicker">DETALHE MUNICIPAL</span>
+        {picked ? <><h3>{picked.name}</h3><small>Código IBGE: {picked.code} · {stateUf}</small><strong>{epi ? Number(epi.value).toLocaleString('pt-BR') : '—'}</strong><span className="municipal-metric">{epi ? diseaseName+' · '+metric+' · '+epi.reference_year : 'Sem registro epidemiológico municipal importado'}</span></> : <p>Selecione um município no mapa ou na lista para ver seus detalhes.</p>}
+        <div className="municipal-coverage"><b>{coverage.toLocaleString('pt-BR')}</b><span>municípios com registros na seleção atual</span></div>
+        <p className="municipal-disclaimer">O banco atual possui registros nacionais e estaduais, mas ainda não contém uma série epidemiológica municipal validada para {diseaseName}. Os limites são exibidos sem atribuir valores fictícios às cidades.</p>
+      </aside>
+    </div>}
+  </section>
 }
 
 function MetricCard({ label, value, icon: Icon, tone, foot }: { label: string; value: string; icon: typeof Activity; tone: string; foot: string }) {
