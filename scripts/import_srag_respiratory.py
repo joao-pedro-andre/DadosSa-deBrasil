@@ -262,7 +262,12 @@ def main():
     disease_ids={row["slug"]:row["id"] for row in diseases}
     if not {"influenza","covid-19"}.issubset(disease_ids):
         raise RuntimeError("As doenças influenza e covid-19 precisam existir na tabela diseases.")
-    areas=supabase_request(base,key,"geographic_areas?select=id,ibge_code,area_type&limit=10000")
+    areas=[]
+    for offset in range(0,10000,1000):
+        page=supabase_request(base,key,f"geographic_areas?select=id,ibge_code,area_type&limit=1000&offset={offset}") or []
+        areas.extend(page)
+        if len(page)<1000:
+            break
     area_ids={(row["area_type"],row["ibge_code"]):row["id"] for row in areas}
     for slug in ("influenza","covid-19"):
         if not any(key[0]==slug for key in totals):
