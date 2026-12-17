@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env.local"
 IBGE_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/municipios"
-CKAN_URL = "https://dadosabertos.saude.gov.br/api/3/action/package_show?id=srag-2019-a-2026"
+DATASET_URL = "https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026"
 OLD_URLS = {
     **{year: f"https://d26692udehoye.cloudfront.net/SRAG/2009-2012/INFLUD{str(year)[-2:]}.csv" for year in range(2010, 2013)},
     **{year: f"https://d26692udehoye.cloudfront.net/SRAG/2013-2018/INFLUD{str(year)[-2:]}.csv" for year in range(2013, 2019)},
@@ -92,10 +92,25 @@ def fetch_ibge():
 def annual_sivep_urls(start_year,end_year):
     """Descobre URLs CSV anuais no catálogo oficial OpenDataSUS."""
     print("Consultando o catálogo oficial OpenDataSUS para os arquivos SIVEP-Gripe...")
-    package=request_json(CKAN_URL)
-    if not package.get("success") or not package.get("result"):
-        raise RuntimeError("Não foi possível consultar o catálogo oficial SRAG 2019–2026.")
-    resources=package["result"].get("resources",[])
+    # A API CKAN pública retorna 404; o portal publica os metadados no JSON da página.
+    request=urllib.request.Request(DATASET_URL,headers={"User-Agent":"Mozilla/5.0 DadosSaudeBrasil/1.0"})
+    with urllib.request.urlopen(request,timeout=180) as response:
+        page=response.read().decode("utf-8","replace")
+    metadata_match=re.search(
+        r'<script[^>]*id=["\\']__NEXT_DATA__["\\'][^>]*>(.*?)</script>',
+        page,
+        re.DOTALL
+    )
+    if not metadata_match:
+        raise RuntimeError("A página oficial SRAG não apresentou os metadados esperados (__NEXT_DATA__).")
+    try:
+        page_data=json.loads(metadata_match.group(1))
+        package=page_data["props"]["pageProps"]
+    except (json.JSONDecodeError,KeyError,TypeError) as error:
+        raise RuntimeError("Não foi possível interpretar os metadados da página oficial SRAG.") from error
+    resources=package.get("resources",[])
+    if not isinstance(resources,list) or not resources:
+        raise RuntimeError("A página oficial SRAG não retornou a lista de arquivos.")
     result={}
     for year in range(max(2019,start_year),end_year+1):
         candidates=[]
