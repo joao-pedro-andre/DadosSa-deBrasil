@@ -222,7 +222,6 @@ def main():
             "case_definition": "Casos prováveis de dengue por município de residência e ano dos primeiros sintomas",
             "value": value,
             "data_status": "preliminary" if year == 2026 else "final",
-            "updated_at_source": "2026-11-28",
             "notes": "Agregado dos microdados públicos SINAN/Dengue. Exclui CLASSI_FIN=5 (descartado), CLASSI_FIN=13 (chikungunya) e NDUPLIC_N=2 (duplicidade)."
         })
     print(f"Enviando {len(records):,} agregados município/ano...")
