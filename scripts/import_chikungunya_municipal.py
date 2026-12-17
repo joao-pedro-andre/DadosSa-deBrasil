@@ -147,11 +147,14 @@ def read_year(year,municipalities,totals):
     try:
         df=pyreaddbc.read_dbc(path,encoding="iso-8859-1")
         df.columns=[str(c).replace("\ufeff","").strip().upper() for c in df.columns]
-        required={"DT_SIN_PRI","ID_MN_RESI","CLASSI_FIN"}
+        required={"DT_SIN_PRI","ID_MN_RESI"}
         missing=required-set(df.columns)
         if missing:
             raise RuntimeError(f"{year}: campos obrigatórios ausentes: {', '.join(sorted(missing))}")
         has_agravo="ID_AGRAVO" in df.columns
+        if year>=2016 and not has_agravo:
+            raise RuntimeError(f"{year}: ID_AGRAVO ausente; não é seguro separar chikungunya de dengue.")
+        has_classification="CLASSI_FIN" in df.columns
         accepted=discarded=duplicate=invalid=unmapped=0
         for row in df.to_dict("records"):
             # A partir da ficha unificada, separa chikungunya de dengue.
@@ -159,16 +162,10 @@ def read_year(year,municipalities,totals):
                 agravo=clean(row.get("ID_AGRAVO")).upper().replace(" ","")
                 if agravo not in {"2","A92.0","A920","A92"}:
                     continue
-            classification=clean(row.get("CLASSI_FIN"))
+            classification=clean(row.get("CLASSI_FIN")) if has_classification else ""
             if classification=="5":
                 discarded+=1
                 continue
-            if classification=="13":
-                pass
-            elif year>=2016:
-                # Não inclui fichas sem classificação final como casos confirmados;
-                # mantém notificações ainda não encerradas como prováveis.
-                pass
             if clean(row.get("NDUPLIC_N"))=="2":
                 duplicate+=1
                 continue
