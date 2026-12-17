@@ -86,6 +86,8 @@ python scripts/import_dengue_municipal.py --start-year 2010 --end-year 2026
 
 3. O script consulta os códigos e nomes municipais no IBGE, baixa os arquivos anuais do SINAN, agrega os registros e faz upsert dos totais municipais no Supabase.
 
+A configuração de banco correspondente está documentada em `supabase/manual/municipal-dengue-setup.sql` e já foi aplicada ao projeto conectado.
+
 ### Regra epidemiológica e limites
 
 - Município considerado: **município de residência** (`ID_MN_RESI`), e não o município onde ocorreu a notificação.
