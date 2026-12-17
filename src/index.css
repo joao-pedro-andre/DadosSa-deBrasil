@@ -552,3 +552,42 @@ select{color-scheme:dark}
 @media(prefers-reduced-motion:reduce){
  .chart-visual .recharts-line path{transition:none!important}
 }
+
+
+/* Ferramentas de acessibilidade */
+.skip-link{position:fixed;top:10px;left:10px;z-index:1000;padding:12px 16px;border-radius:8px;background:#fff;color:#102d3a;font-weight:800;transform:translateY(-160%);box-shadow:0 4px 18px #0005}
+.skip-link:focus{transform:translateY(0);outline:3px solid #f2c94c;outline-offset:3px}
+:where(button,a,select,input,textarea,[tabindex]):focus-visible{outline:3px solid #f5c84b!important;outline-offset:3px}
+.accessibility-panel-wrap{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.accessibility-trigger{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 17px;border:2px solid #fff;border-radius:28px;background:#087f78;color:#fff;font-size:12px;font-weight:800;box-shadow:0 5px 22px #0005}
+.accessibility-trigger:hover{background:#06645f}
+.accessibility-panel{width:min(360px,calc(100vw - 32px));max-height:min(75vh,650px);overflow:auto;padding:19px;border:1px solid #3b637a;border-radius:15px;background:#0c2033;color:#eaf4fc;box-shadow:0 16px 48px #0008}
+.accessibility-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.accessibility-panel-heading h2{margin:5px 0 0;color:#f2f8ff;font:800 20px Manrope,sans-serif}
+.accessibility-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid #35536c;border-radius:8px;background:#17364d;color:#e8f3fc}
+.accessibility-description,.accessibility-help{color:#a7bed1;font-size:11px;line-height:1.6}
+.accessibility-options{display:grid;gap:8px;margin:15px 0}
+.accessibility-options button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid #2d4b63;border-radius:9px;background:#112b41;color:#eaf4fc;text-align:left}
+.accessibility-options button[aria-pressed="true"]{border-color:#5de0ce;background:#123e4a}
+.accessibility-options button>span{display:grid;gap:4px}
+.accessibility-options b{font-size:11px}
+.accessibility-options small{color:#a1b8ca;font-size:9px;line-height:1.4}
+.accessibility-options i{flex-shrink:0;color:#72e4d4;font-size:9px;font-style:normal;font-weight:800}
+.accessibility-reset{display:flex;align-items:center;gap:7px;padding:9px 0;border:0;background:transparent;color:#73e0d3;font-size:11px;font-weight:800}
+.accessibility-help{margin:9px 0 0;padding-top:10px;border-top:1px solid #29445c;font-size:10px}
+.accessibility-large-text{zoom:1.1}
+.accessibility-high-contrast{color:#fff!important}
+.accessibility-high-contrast .panel,.accessibility-high-contrast .filter-bar,.accessibility-high-contrast .metric-card,.accessibility-high-contrast .source-methodology-card,.accessibility-high-contrast .accessibility-panel{border-color:#fff!important}
+.accessibility-high-contrast p,.accessibility-high-contrast small,.accessibility-high-contrast label,.accessibility-high-contrast .chart-foot,.accessibility-high-contrast footer{color:#eaf6ff!important}
+.accessibility-high-contrast .nav-item,.accessibility-high-contrast .disease-row{color:#fff}
+.accessibility-grayscale{filter:grayscale(1)}
+.accessibility-readable-font,.accessibility-readable-font *{font-family:Arial,Helvetica,sans-serif!important;letter-spacing:normal!important}
+.accessibility-reduced-motion,.accessibility-reduced-motion *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+@media(max-width:600px){
+ .accessibility-panel-wrap{right:12px;bottom:12px}
+ .accessibility-trigger{min-height:46px;padding:0 14px}
+ .accessibility-panel{max-height:70vh}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
