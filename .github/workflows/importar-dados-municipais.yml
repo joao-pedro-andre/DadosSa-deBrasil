@@ -1,0 +1,75 @@
+name: Importar dados municipais
+
+on:
+  workflow_dispatch:
+    inputs:
+      conjunto:
+        description: "Quais dados importar"
+        required: true
+        type: choice
+        options:
+          - dengue
+          - respiratorias
+          - todos
+        default: dengue
+      ano_inicial:
+        description: "Ano inicial (2010–2026)"
+        required: true
+        default: "2010"
+        type: string
+      ano_final:
+        description: "Ano final (2010–2026)"
+        required: true
+        default: "2026"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: importacao-dados-municipais
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Importar dados municipais
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validar intervalo
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, sys
+          start = int(os.environ["START_YEAR"])
+          end = int(os.environ["END_YEAR"])
+          if start < 2010 or end > 2026 or start > end:
+              sys.exit("Intervalo inválido. Use anos entre 2010 e 2026.")
+          PY
+        env:
+          START_YEAR: ${{ inputs.ano_inicial }}
+          END_YEAR: ${{ inputs.ano_final }}
+
+      - name: Importar dengue municipal
+        if: inputs.conjunto == 'dengue' || inputs.conjunto == 'todos'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python scripts/import_dengue_municipal.py --start-year "${{ inputs.ano_inicial }}" --end-year "${{ inputs.ano_final }}"
+
+      - name: Importar influenza e COVID-19 por município
+        if: inputs.conjunto == 'respiratorias' || inputs.conjunto == 'todos'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python scripts/import_srag_respiratory.py --start-year "${{ inputs.ano_inicial }}" --end-year "${{ inputs.ano_final }}"
