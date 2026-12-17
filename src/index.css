@@ -153,3 +153,211 @@ td{padding:10px 9px;border-bottom:1px solid #f0f3f4;color:#506770}
 .map-data-notice{display:flex;align-items:flex-start;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid #f0e5c9;border-radius:8px;background:#fffaf0;color:#8a6b32;font-size:10px;line-height:1.5}
 .map-data-notice svg{flex-shrink:0;margin-top:1px}
 @media(max-width:600px){.map-canvas{padding:5px}.map-zoom-controls{right:10px;top:10px}.map-canvas .brazil-interactive-map{max-height:390px}}
+
+
+/* ===== DadosSaúde Brasil · identidade visual dark ===== */
+:root{
+  color-scheme:dark;
+  font-family:'DM Sans',sans-serif;
+  color:#e6f0fb;
+  background:#07111f;
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
+}
+body{
+  color:#e6f0fb;
+  background:
+    radial-gradient(ellipse at 76% -12%,rgba(20,116,142,.18),transparent 36%),
+    radial-gradient(ellipse at 5% 42%,rgba(22,68,111,.13),transparent 35%),
+    #07111f;
+}
+.app-shell{background:transparent}
+.sidebar{
+  background:linear-gradient(180deg,#0c1b2d 0%,#091626 100%);
+  border-right:1px solid #1b3048;
+  box-shadow:12px 0 36px #02081355;
+}
+.brand{padding-bottom:38px}
+.brand-mark{
+  background:linear-gradient(135deg,#18c6bd,#1684c7);
+  box-shadow:0 7px 24px #0ba7b64a;
+}
+.brand strong{color:#f4f8ff}
+.brand span{color:#7f9bb7}
+.workspace-label{color:#64819e}
+.nav-item{color:#91a8c2;border:1px solid transparent}
+.nav-item:hover{background:#132a42;color:#eaf5ff;border-color:#24415d}
+.nav-item.active{
+  background:linear-gradient(90deg,#123a52,#123149);
+  color:#e9fbff;
+  border-color:#1e5369;
+  box-shadow:inset 3px 0 #2dd4bf,0 5px 18px #020b1640;
+}
+.nav-item.active i{background:#35e0c5;box-shadow:0 0 12px #35e0c5}
+.trust-card{background:linear-gradient(135deg,#102b40,#10243a);border-color:#24445e;color:#35d7c2}
+.trust-card b{color:#e7f5ff}
+.trust-card span{color:#91abc4}
+.sidebar-version{color:#607c98}
+.main-content{background:transparent}
+.topbar{
+  background:#0a1728dc;
+  border-bottom:1px solid #1b3048;
+  backdrop-filter:blur(16px);
+}
+.breadcrumb{color:#7892ad}
+.breadcrumb span{color:#405a75}
+.breadcrumb b{color:#dceafb}
+.topbar-right{color:#a8bdd2}
+.live-dot{background:#35d6b2;box-shadow:0 0 0 4px #35d6b21c,0 0 14px #35d6b280}
+.avatar{background:#15344b;color:#75e3dc;border:1px solid #28536c}
+.page-wrap{max-width:1540px;padding-top:39px}
+.eyebrow{color:#50d5c5}
+.eyebrow span{background:#40ddc6;box-shadow:0 0 12px #40ddc680}
+h1{color:#f0f6ff;letter-spacing:-1.1px}
+.welcome-row p{color:#8da5bf}
+.export-button{
+  background:linear-gradient(135deg,#12344b,#10283e);
+  border:1px solid #28506b;
+  color:#c9e8f5;
+  box-shadow:0 8px 24px #020b1633;
+}
+.export-button:hover{border-color:#35cfc1;color:#72eee0;background:#12394c}
+.filter-bar{
+  background:linear-gradient(135deg,#0e2034,#0b1a2c);
+  border:1px solid #203b56;
+  box-shadow:0 12px 34px #02091440;
+}
+.filter-heading{color:#d2e4f5}
+.filter-heading svg{color:#43d5c4}
+.filter-bar label{color:#7895b1}
+.filter-bar select{
+  background:#10263b;
+  border:1px solid #284660;
+  color:#e0edf9;
+  outline:none;
+}
+.filter-bar select:focus{border-color:#31cabb;box-shadow:0 0 0 3px #31cabb20}
+.filter-bar select option{background:#102238;color:#e6f0fb}
+.filter-bar label>svg{color:#82a0b9}
+.filter-note{color:#7895ad}
+.notice.warning{background:#332718;border-color:#71502b;color:#f4c779}
+.notice.warning span{color:#d7b985}
+.metric-card,.panel{
+  background:linear-gradient(145deg,#102137 0%,#0c1a2b 100%);
+  border:1px solid #203a54;
+  box-shadow:0 12px 34px #0209144d,inset 0 1px #ffffff08;
+}
+.metric-card{
+  min-height:136px;
+  position:relative;
+  overflow:hidden;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.metric-card:after{
+  content:'';
+  position:absolute;
+  width:120px;height:120px;
+  right:-52px;bottom:-70px;
+  border-radius:50%;
+  background:radial-gradient(circle,#2ccfc51c,transparent 70%);
+  pointer-events:none;
+}
+.metric-card:hover{transform:translateY(-3px);border-color:#32617a;box-shadow:0 18px 38px #02091470}
+.metric-top{color:#89a4bf}
+.metric-icon{border:1px solid #ffffff0d}
+.metric-icon.blue{background:#153752;color:#62b8f5}
+.metric-icon.red{background:#3a2634;color:#ff8f9a}
+.metric-icon.green{background:#123b3b;color:#50ddbb}
+.metric-icon.purple{background:#302a4a;color:#b7a1ff}
+.metric-card>strong{color:#f0f7ff;font-size:27px}
+.metric-card>small{color:#829db8}
+.panel{border-radius:14px}
+.panel-heading h2{color:#e4effb}
+.panel-heading p{color:#829bb5}
+.panel-kicker{color:#48d6c4}
+.icon-button{background:#142a40;color:#8daac5;border:1px solid #25425c}
+.icon-button:hover{background:#1a3a53;color:#65e2d5}
+.empty-icon{background:#123344;color:#4bd9c7}
+.empty-state b{color:#d8e8f7}
+.empty-state p{color:#8ca5bf}
+.chart-foot{border-color:#213950;color:#829bb4}
+.legend-dot{background:#43d5c4;box-shadow:0 0 10px #43d5c477}
+.disease-row{background:transparent;border-color:#20364c;color:#b6c9dc}
+.disease-row:hover{color:#5ee4d5;background:#122b40}
+.disease-icon{background:#123747;color:#48d6c4}
+.disease-row small{color:#7893ad}
+.text-link{color:#53d9ca}
+.text-link:hover{color:#a1fff4}
+.bottom-card{background:linear-gradient(145deg,#102137,#0c1a2b)}
+.bottom-icon{background:#123747;color:#4bd8c8}
+.bottom-card b{color:#d6e6f5}
+.bottom-card p{color:#849db7}
+.coming-soon{color:#54d9c8}
+footer{color:#67839e}
+.data-table-wrap{border:1px solid #20384f;border-radius:9px}
+table{color:#c9d9e9}
+th{color:#7f9bb6;border-color:#294158}
+td{color:#c0d1e2;border-color:#1d344b}
+.status{background:#123b39;color:#6ce4c5}
+select{color-scheme:dark}
+.menu-toggle{color:#b7cbe0}
+.mobile-scrim{background:#020914c9}
+.interactive-map-layout{color:#d9e8f7}
+.map-instruction{color:#8ba5bf}
+.map-pulse{background:#43dbc5;box-shadow:0 0 0 4px #43dbc51c,0 0 12px #43dbc566}
+.map-canvas{
+  border-color:#25445f;
+  background:
+    radial-gradient(ellipse at 50% 45%,#16334a 0%,#10253a 54%,#0c1b2d 100%);
+  box-shadow:inset 0 1px #ffffff08;
+}
+.map-state-shape{stroke:#132c43;stroke-width:1.4}
+.map-state-shape:hover,.map-state-shape.hovered{stroke:#8af4e7;filter:brightness(1.12);stroke-width:2.3}
+.map-state-shape.selected{stroke:#e4fff9;stroke-width:2.8;filter:drop-shadow(0 0 5px #35d9c788)}
+.map-state-shape:focus-visible{stroke:#ffd166;stroke-width:3}
+.map-hover-card{background:#10273c;border-color:#2a4b66}
+.map-hover-card>span:first-child{color:#d8eafa}
+.map-hover-card strong{color:#5de4d5}
+.map-hover-card small,.map-hover-card .map-hover-hint{color:#819bb5}
+.map-legend{color:#90a9c2}
+.map-legend i{background:#b0e7e2}
+.map-legend i:nth-of-type(2){background:#62d0c8}
+.map-legend i:nth-of-type(3){background:#269f9f}
+.map-legend i:nth-of-type(4){background:#12606e}
+.map-legend em:before{background:#31465b}
+.map-attribution{color:#6f8ba6}
+.map-selected-card{
+  background:radial-gradient(circle at 100% 0%,#1c7781 0%,transparent 50%),linear-gradient(135deg,#123b53,#102b45);
+  border:1px solid #286078;
+  box-shadow:0 12px 30px #02091455;
+}
+.map-detail-kicker{color:#68dfd0}
+.map-selected-card>small{color:#b1cadb}
+.map-rank-pill{border-color:#ffffff30;color:#d8f5f1;background:#ffffff08}
+.map-ranking-heading b{color:#e0edf9}
+.map-ranking-heading>span{color:#819bb5}
+.map-ranking-row{border-color:#20384f}
+.map-ranking-row:hover,.map-ranking-row.active{background:#14334a}
+.map-ranking-position{color:#7894af}
+.map-ranking-name{color:#b9cde0}
+.map-ranking-value{color:#e1effb}
+.map-ranking-bar{background:#1e3a50}
+.map-ranking-bar i{background:linear-gradient(90deg,#1e9eaa,#4be0c7)}
+.map-no-ranking{color:#8ba4bd}
+.map-reset-button{color:#56ddce}
+.map-zoom-controls{background:#0d2034;border-color:#2b4a64;box-shadow:0 8px 22px #02091480}
+.map-zoom-controls button{background:#17364d;color:#6ce8da}
+.map-zoom-controls button:hover:not(:disabled){background:#20516a}
+.map-zoom-controls span{color:#a3bdd3}
+.map-data-notice{background:#332a1c;border-color:#66502e;color:#f0ca83}
+@media(max-width:700px){
+  .sidebar{background:#0b1a2c;border-right-color:#29445d}
+  .topbar{background:#0a1728ed}
+  .page-wrap{padding-top:26px}
+  .welcome-row{gap:13px}
+  .metric-card{min-height:124px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .panel,.filter-bar,.export-button{transition:border-color .2s ease,box-shadow .2s ease}
+  .panel:hover{border-color:#294a65}
+}
