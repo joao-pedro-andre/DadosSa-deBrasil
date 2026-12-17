@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -120,24 +121,37 @@ def download_dbc(year):
     folder = "FINAIS" if year <= 2019 else "PRELIM"
     filename = f"TUBEBR{str(year)[-2:]}.dbc"
     url = f"{FTP_BASE}/{folder}/{filename}"
-    print(f"Baixando {filename} ({folder})...")
+    print(f"Baixando {filename} ({folder})...", flush=True)
     request = urllib.request.Request(url, headers={"User-Agent":"DadosSaudeBrasil/1.0"})
-    temp = tempfile.NamedTemporaryFile(prefix=f"tuberculose_{year}_", suffix=".dbc", delete=False)
-    path = temp.name
-    try:
-        with temp, urllib.request.urlopen(request, timeout=600) as response:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                temp.write(chunk)
-        if os.path.getsize(path) < 100_000:
-            raise RuntimeError(f"Arquivo {filename} vazio ou pequeno demais.")
-        return path, url, folder
-    except Exception:
-        if os.path.exists(path):
-            os.unlink(path)
-        raise
+    last_error = None
+    # O servidor DATASUS pode oscilar ou demorar a aceitar conexões.
+    for attempt in range(1, 6):
+        temp = tempfile.NamedTemporaryFile(prefix=f"tuberculose_{year}_", suffix=".dbc", delete=False)
+        path = temp.name
+        try:
+            with temp, urllib.request.urlopen(request, timeout=600) as response:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    temp.write(chunk)
+            if os.path.getsize(path) < 100_000:
+                raise RuntimeError(f"Arquivo {filename} vazio ou pequeno demais.")
+            return path, url, folder
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            last_error = error
+            if os.path.exists(path):
+                os.unlink(path)
+            if attempt == 5:
+                break
+            wait = min(30 * attempt, 120)
+            print(f"  Conexão com DATASUS falhou (tentativa {attempt}/5): {error}. Nova tentativa em {wait}s...", flush=True)
+            time.sleep(wait)
+        except Exception:
+            if os.path.exists(path):
+                os.unlink(path)
+            raise
+    raise RuntimeError(f"Não foi possível baixar {filename} após 5 tentativas: {last_error}")
 
 def read_year(year, municipalities, totals):
     path, url, folder = download_dbc(year)
