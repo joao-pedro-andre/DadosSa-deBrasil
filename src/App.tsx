@@ -45,19 +45,34 @@ function App() {
       const allRecords: RecordRow[] = []
       let recordError: { message: string } | null = null
       const pageSize = 1000
-      for (let from = 0; ; from += pageSize) {
-        const { data, error: pageError } = await supabase
-          .from('epidemiological_records')
-          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
-          .order('id')
-          .range(from, from + pageSize - 1)
-        if (pageError) {
-          recordError = pageError
-          break
+      const parallelPages = 8
+      let finished = false
+
+      // Busca páginas em paralelo para evitar centenas de requisições sequenciais.
+      for (let batchStart = 0; !finished && !recordError; batchStart += pageSize * parallelPages) {
+        const pages = await Promise.all(
+          Array.from({ length: parallelPages }, (_, index) => {
+            const from = batchStart + index * pageSize
+            return supabase
+              .from('epidemiological_records')
+              .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
+              .order('id')
+              .range(from, from + pageSize - 1)
+          })
+        )
+
+        for (const result of pages) {
+          if (result.error) {
+            recordError = result.error
+            break
+          }
+          const page = (result.data ?? []) as RecordRow[]
+          allRecords.push(...page)
+          if (page.length < pageSize) {
+            finished = true
+            break
+          }
         }
-        const page = (data ?? []) as RecordRow[]
-        allRecords.push(...page)
-        if (page.length < pageSize) break
       }
       if (!alive) return
       if (diseaseResult.error || recordError) {
