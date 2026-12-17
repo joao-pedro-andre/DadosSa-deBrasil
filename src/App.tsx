@@ -6,6 +6,7 @@ import {
   SlidersHorizontal, Stethoscope, Syringe, TrendingUp
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
+import brazil from '@svg-maps/brazil'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
@@ -13,6 +14,8 @@ type RecordRow = { id: number; disease_id: string; geographic_area_id: string; r
 
 const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
 const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
+const ufToIbge: Record<string, string> = { AC:'12', AL:'27', AP:'16', AM:'13', BA:'29', CE:'23', DF:'53', ES:'32', GO:'52', MA:'21', MT:'51', MS:'50', MG:'31', PA:'15', PB:'25', PR:'41', PE:'26', PI:'22', RJ:'33', RN:'24', RS:'43', RO:'11', RR:'14', SC:'42', SP:'35', SE:'28', TO:'17' }
+const brazilMap = brazil as unknown as { viewBox: string; locations: { id: string; name: string; path: string }[] }
 
 function App() {
   const [diseases, setDiseases] = useState<Disease[]>([])
@@ -73,6 +76,11 @@ function App() {
   const latestStatus = latestRecord?.data_status === 'preliminary' ? `Preliminar${latestRecord.reference_period ? ` — ${latestRecord.reference_period}` : ''}` : latestRecord?.updated_at_source ? `Fonte atualizada em ${new Date(`${latestRecord.updated_at_source}T00:00:00`).toLocaleDateString('pt-BR')}` : 'Conforme publicação oficial'
   const diseaseCount = diseases.length
   const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : records.find(r => r.geographic_areas?.[0]?.ibge_code === selectedArea)?.geographic_areas?.[0]?.name ?? 'Unidade federativa'
+  const mapCandidates = selectedDisease === 'all' ? [] : records.filter(r => r.disease_id === selectedDisease && r.metric === selectedMetric && r.geographic_areas?.[0]?.area_type === 'state' && (selectedYear === 'all' || String(r.reference_year) === selectedYear))
+  const mapYear = selectedYear === 'all' ? (mapCandidates.length ? Math.max(...mapCandidates.map(r => r.reference_year)) : null) : Number(selectedYear)
+  const mapRows = mapYear === null ? [] : mapCandidates.filter(r => r.reference_year === mapYear)
+  const mapValueByUf = new Map(mapRows.map(r => [r.geographic_areas?.[0]?.state_uf ?? '', Number(r.value)]))
+  const mapMax = Math.max(1, ...Array.from(mapValueByUf.values()))
 
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
@@ -169,6 +177,30 @@ function App() {
             </div>
           </section>
 
+          {activeNav === 'Mapa epidemiológico' && <section className="panel" style={{marginTop:22,padding:24}}>
+            <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>Mapa epidemiológico por estado</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
+            {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : mapRows.length === 0 ? <EmptyState title="Sem dados estaduais para este período" text="A série selecionada ainda não possui dados por unidade da Federação para esta métrica e ano."/> : <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.6fr) minmax(220px,0.8fr)',gap:24,alignItems:'center'}}>
+              <div style={{width:'100%',maxWidth:620,margin:'0 auto'}}>
+                <svg viewBox={brazilMap.viewBox} role="img" aria-label={`Mapa do Brasil por estado em ${mapYear}`} style={{width:'100%',height:'auto',maxHeight:470,overflow:'visible'}}>
+                  {brazilMap.locations.map(location => {
+                    const uf = location.id.toUpperCase()
+                    const value = mapValueByUf.get(uf)
+                    const ratio = value === undefined ? 0 : value / mapMax
+                    const fill = value === undefined ? '#edf1f4' : `hsl(184 64% ${Math.max(28, 91 - ratio * 55)}%)`
+                    const active = selectedArea === ufToIbge[uf]
+                    return <path key={location.id} d={location.path} fill={fill} stroke={active ? '#0f5257' : '#ffffff'} strokeWidth={active ? 2.8 : 1.2} style={{cursor:'pointer',transition:'fill 160ms ease'}} onClick={() => setSelectedArea(ufToIbge[uf] ?? 'BR')}><title>{`${location.name}: ${value === undefined ? 'sem dado' : value.toLocaleString('pt-BR')}`}</title></path>
+                  })}
+                </svg>
+              </div>
+              <div>
+                <div style={{fontSize:12,color:'#64748b',marginBottom:12}}>Selecione um estado no mapa para aplicar o filtro.</div>
+                {[...mapRows].sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,8).map((r,i) => <button key={r.id} onClick={() => setSelectedArea(r.geographic_areas?.[0]?.ibge_code ?? 'BR')} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'9px 0',border:0,borderBottom:'1px solid #edf1f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
+                  <span style={{fontSize:11,color:'#94a3b8',width:18}}>{i+1}.</span><span style={{flex:1,fontSize:13,color:'#334155'}}>{r.geographic_areas?.[0]?.name}</span><b style={{fontSize:13,color:'#173f43',fontVariantNumeric:'tabular-nums'}}>{Number(r.value).toLocaleString('pt-BR')}</b>
+                </button>)}
+                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:16,fontSize:11,color:'#64748b'}}><span style={{width:13,height:13,borderRadius:3,background:'#edf1f4',border:'1px solid #dce4e8'}}/> Sem dado disponível</div>
+              </div>
+            </div>}
+          </section>}
           <section className="bottom-grid">
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. A visualização cartográfica e o detalhamento municipal serão as próximas etapas.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
