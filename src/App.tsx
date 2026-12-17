@@ -381,7 +381,7 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
-          <div><strong>DadosSaúde</strong><span>BRASIL</span></div>
+          <div><strong>Saúde em Dados</strong></div>
           <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">×</button>
         </div>
         <div className="workspace-label">PAINEL NACIONAL</div>
@@ -394,7 +394,7 @@ function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="trust-card"><ShieldCheck size={18} /><div><b>Dados com transparência</b><span>Fontes oficiais e metodologia documentada.</span></div></div>
-          <div className="sidebar-version">DADOSSAÚDE BRASIL <span>v1.0</span></div>
+          <div className="sidebar-version">SAÚDE EM DADOS <span>v1.0</span></div>
         </div>
       </aside>
 
@@ -682,7 +682,7 @@ function App() {
           {activeNav !== 'Ficha da doença' && <section className="bottom-grid">
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. O mapa estadual e os limites municipais interativos já estão disponíveis. A camada epidemiológica municipal será ativada conforme a entrada de dados oficiais nesse nível.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <button className="panel bottom-card" onClick={() => setActiveNav("Fontes e metodologia")}><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">CONSULTAR DOCUMENTAÇÃO →</span></div></button>
-          </section>}          <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
+          </section>}          <footer><span>© 2026 Saúde em Dados</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
           <section className="accessibility-panel-wrap" aria-label="Ferramentas de acessibilidade">
             {accessibilityOpen && <div className="accessibility-panel" id="accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="accessibility-title">
               <div className="accessibility-panel-heading">
