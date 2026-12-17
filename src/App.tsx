@@ -24,6 +24,7 @@ function App() {
   const [selectedYear, setSelectedYear] = useState('all')
   const [selectedMetric, setSelectedMetric] = useState<'cases' | 'deaths'>('cases')
   const [selectedArea, setSelectedArea] = useState('BR')
+  const [hoveredUf, setHoveredUf] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -99,6 +100,11 @@ function App() {
   const mapRows = mapYear === null ? [] : mapCandidates.filter(r => r.reference_year === mapYear)
   const mapValueByUf = new Map(mapRows.map(r => [getArea(r)?.state_uf ?? '', Number(r.value)]))
   const mapMax = Math.max(1, ...Array.from(mapValueByUf.values()))
+  const rankedMapRows = [...mapRows].sort((a, b) => Number(b.value) - Number(a.value))
+  const selectedStateRow = mapRows.find(r => getArea(r)?.ibge_code === selectedArea)
+  const selectedStateRank = rankedMapRows.findIndex(r => getArea(r)?.ibge_code === selectedArea) + 1
+  const mapStateTotal = mapRows.reduce((sum, row) => sum + Number(row.value), 0)
+  const hoveredStateName = brazilMap.locations.find(location => location.id.toUpperCase() === hoveredUf)?.name
 
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
@@ -197,26 +203,76 @@ function App() {
 
           {activeNav === 'Mapa epidemiológico' && <section className="panel" style={{marginTop:22,padding:24}}>
             <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>Mapa epidemiológico por estado</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
-            {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : mapRows.length === 0 ? <EmptyState title="Sem dados estaduais para este período" text="A série selecionada ainda não possui dados por unidade da Federação para esta métrica e ano."/> : <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.6fr) minmax(220px,0.8fr)',gap:24,alignItems:'center'}}>
-              <div style={{width:'100%',maxWidth:620,margin:'0 auto'}}>
-                <svg viewBox={brazilMap.viewBox} role="img" aria-label={`Mapa do Brasil por estado em ${mapYear}`} style={{width:'100%',height:'auto',maxHeight:470,overflow:'visible'}}>
+            {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : mapRows.length === 0 ? <EmptyState title="Sem dados estaduais para este período" text="A série selecionada ainda não possui dados por unidade da Federação para esta métrica e ano."/> : <div className="interactive-map-layout">
+              <div className="map-visual-column">
+                <div className="map-instruction"><span className="map-pulse" /> Passe o mouse para pré-visualizar e clique em um estado para filtrar o painel.</div>
+                <svg viewBox={brazilMap.viewBox} role="group" aria-label={`Mapa interativo do Brasil por estado em ${mapYear}`} className="brazil-interactive-map">
                   {brazilMap.locations.map(location => {
                     const uf = location.id.toUpperCase()
                     const value = mapValueByUf.get(uf)
                     const ratio = value === undefined ? 0 : value / mapMax
                     const fill = value === undefined ? '#edf1f4' : `hsl(184 64% ${Math.max(28, 91 - ratio * 55)}%)`
                     const active = selectedArea === ufToIbge[uf]
-                    return <path key={location.id} d={location.path} fill={fill} stroke={active ? '#0f5257' : '#ffffff'} strokeWidth={active ? 2.8 : 1.2} style={{cursor:'pointer',transition:'fill 160ms ease'}} onClick={() => setSelectedArea(ufToIbge[uf] ?? 'BR')}><title>{`${location.name}: ${value === undefined ? 'sem dado' : value.toLocaleString('pt-BR')}`}</title></path>
+                    const hovered = hoveredUf === uf
+                    return <path
+                      key={location.id}
+                      d={location.path}
+                      fill={fill}
+                      className={`map-state-shape ${active ? 'selected' : ''} ${hovered ? 'hovered' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${location.name}: ${value === undefined ? 'sem dado' : value.toLocaleString('pt-BR')}`}
+                      aria-pressed={active}
+                      onMouseEnter={() => setHoveredUf(uf)}
+                      onMouseLeave={() => setHoveredUf(null)}
+                      onFocus={() => setHoveredUf(uf)}
+                      onBlur={() => setHoveredUf(null)}
+                      onClick={() => setSelectedArea(ufToIbge[uf] ?? 'BR')}
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedArea(ufToIbge[uf] ?? 'BR') } }}
+                    >
+                      <title>{`${location.name}: ${value === undefined ? 'sem dado' : value.toLocaleString('pt-BR')}`}</title>
+                    </path>
                   })}
                 </svg>
+                <div className="map-hover-card" aria-live="polite">
+                  {hoveredUf ? <>
+                    <span>{hoveredStateName ?? hoveredUf}</span>
+                    <strong>{mapValueByUf.has(hoveredUf) ? mapValueByUf.get(hoveredUf)!.toLocaleString('pt-BR') : 'Sem dados'}</strong>
+                    <small>{selectedMetric === 'cases' ? casesLabel : 'Óbitos registrados'} · {mapYear}</small>
+                  </> : <span className="map-hover-hint">Passe o cursor sobre um estado para ver os dados.</span>}
+                </div>
+                <div className="map-legend"><span>Menor ocorrência</span><i/><i/><i/><i/><span>Maior ocorrência</span><em>Sem dados</em></div>
+                <p className="map-attribution">Geometria: @svg-maps/brazil, baseada em MapSVG — CC BY 4.0.</p>
               </div>
-              <div>
-                <div style={{fontSize:12,color:'#64748b',marginBottom:12}}>Selecione um estado no mapa para aplicar o filtro.</div>
-                {[...mapRows].sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,8).map((r,i) => <button key={r.id} onClick={() => setSelectedArea(getArea(r)?.ibge_code ?? 'BR')} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'9px 0',border:0,borderBottom:'1px solid #edf1f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
-                  <span style={{fontSize:11,color:'#94a3b8',width:18}}>{i+1}.</span><span style={{flex:1,fontSize:13,color:'#334155'}}>{getArea(r)?.name}</span><b style={{fontSize:13,color:'#173f43',fontVariantNumeric:'tabular-nums'}}>{Number(r.value).toLocaleString('pt-BR')}</b>
-                </button>)}
-                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:16,fontSize:11,color:'#64748b'}}><span style={{width:13,height:13,borderRadius:3,background:'#edf1f4',border:'1px solid #dce4e8'}}/> Sem dado disponível</div><p style={{fontSize:10,color:'#94a3b8',marginTop:14}}>Geometria: @svg-maps/brazil, baseada em MapSVG — CC BY 4.0.</p>
-              </div>
+              <aside className="map-detail-column">
+                <div className="map-selected-card">
+                  <span className="map-detail-kicker">ESTADO SELECIONADO</span>
+                  <h3>{selectedArea === 'BR' ? 'Brasil' : selectedStateRow ? getArea(selectedStateRow)?.name : 'Estado sem registro'}</h3>
+                  {selectedArea === 'BR' ? <>
+                    <strong>{mapStateTotal.toLocaleString('pt-BR')}</strong>
+                    <small>Total dos estados com dados no mapa</small>
+                  </> : selectedStateRow ? <>
+                    <strong>{Number(selectedStateRow.value).toLocaleString('pt-BR')}</strong>
+                    <small>{selectedMetric === 'cases' ? casesLabel : 'Óbitos registrados'} · {mapYear}</small>
+                    <div className="map-rank-pill">{selectedStateRank}º lugar no ranking estadual</div>
+                  </> : <small>Não há registro estadual para a seleção atual.</small>}
+                </div>
+                <div className="map-ranking-heading"><div><span className="map-detail-kicker">RANKING ESTADUAL</span><b>Estados com maiores registros</b></div><span>{rankedMapRows.length} UFs</span></div>
+                <div className="map-ranking-list">
+                  {rankedMapRows.slice(0, 10).map((row, index) => {
+                    const area = getArea(row)
+                    const isSelected = area?.ibge_code === selectedArea
+                    return <button key={row.id} className={`map-ranking-row ${isSelected ? 'active' : ''}`} onClick={() => setSelectedArea(area?.ibge_code ?? 'BR')}>
+                      <span className="map-ranking-position">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="map-ranking-name">{area?.name ?? 'UF'}</span>
+                      <span className="map-ranking-value">{Number(row.value).toLocaleString('pt-BR')}</span>
+                      <span className="map-ranking-bar"><i style={{width:`${Math.max(3, Number(row.value) / mapMax * 100)}%`}}/></span>
+                    </button>
+                  })}
+                  {rankedMapRows.length === 0 && <p className="map-no-ranking">Não há registros estaduais para esta seleção.</p>}
+                </div>
+                <button className="map-reset-button" onClick={() => setSelectedArea('BR')}>Limpar seleção do estado</button>
+              </aside>
             </div>}
           </section>}
           <section className="bottom-grid">
