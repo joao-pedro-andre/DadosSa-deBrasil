@@ -145,7 +145,7 @@ function App() {
     return { id: d.id, name: d.name, year: latestYear, value: chosenRows.reduce((sum, r) => sum + Number(r.value), 0), records: chosenRows.length, status: chosenRows.some(r => r.data_status === 'preliminary') ? 'Preliminar' : chosenRows.length ? 'Disponível' : 'Sem dados' }
   }).filter(item => item.records > 0).sort((a, b) => b.value - a.value)
   const panoramaMax = Math.max(1, ...panoramaByDisease.map(item => item.value))
-  const panoramaRecordCount = panoramaRows.length
+  const panoramaRecordCount = panoramaByDisease.reduce((sum, item) => sum + item.records, 0)
   const comparableDiseases = diseases.filter(d => nationalRows.some(r => r.disease_id === d.id && r.metric === compareMetric))
   const defaultCompareA = comparableDiseases.find(d => d.slug === 'dengue')?.id ?? comparableDiseases[0]?.id ?? ''
   const defaultCompareB = comparableDiseases.find(d => d.id !== (compareDiseaseA || defaultCompareA))?.id ?? ''
