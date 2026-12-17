@@ -454,3 +454,22 @@ select{color-scheme:dark}
 .municipal-map-legend .map-with-data{background:#27a99e}
 .municipal-map-legend .map-high-data{background:#8af0d9}
 .municipal-shape.has-data{stroke:#8bd9ce}
+
+
+/* Fontes e metodologia */
+.source-methodology-intro{margin:18px 0;padding:14px 16px;border:1px solid #294760;border-radius:10px;background:#0b1c2d;color:#9bb4ca;font-size:11px;line-height:1.7}
+.source-methodology-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.source-methodology-card{min-width:0;padding:16px;border:1px solid #294760;border-radius:11px;background:linear-gradient(145deg,#132b42,#0d1f32)}
+.source-methodology-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:13px}
+.source-methodology-title h3{margin:0;color:#e5f1fc;font:700 15px Manrope,sans-serif}
+.source-status{flex-shrink:0;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:700}
+.source-status.available{background:#123b39;color:#6ce4c5}
+.source-status.preliminary{background:#44351d;color:#f1cb7a}
+.source-status.pending{background:#26384a;color:#9db2c7}
+.source-methodology-card dl{display:grid;gap:11px;margin:0}
+.source-methodology-card dl>div{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.5fr);gap:10px}
+.source-methodology-card dt{color:#7f9bb6;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.source-methodology-card dd{margin:0;color:#c4d7e8;font-size:10px;line-height:1.55}
+.bottom-card{width:100%;text-align:left;color:inherit;cursor:pointer}
+.bottom-card:hover{border-color:#3b9b9b}
+@media(max-width:760px){.source-methodology-list{grid-template-columns:1fr}.source-methodology-card dl>div{grid-template-columns:1fr;gap:4px}}
