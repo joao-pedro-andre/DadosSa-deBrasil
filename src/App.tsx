@@ -46,33 +46,29 @@ function App() {
       const allRecords: RecordRow[] = []
       let recordError: { message: string } | null = null
       const pageSize = 1000
-      const parallelPages = 8
+      let lastId = 0
       let finished = false
 
-      // Busca páginas em paralelo para evitar centenas de requisições sequenciais.
-      for (let batchStart = 0; !finished && !recordError; batchStart += pageSize * parallelPages) {
-        const pages = await Promise.all(
-          Array.from({ length: parallelPages }, (_, index) => {
-            const from = batchStart + index * pageSize
-            return client
-              .from('epidemiological_records')
-              .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
-              .order('id')
-              .range(from, from + pageSize - 1)
-          })
-        )
+      // Paginação por cursor (id) evita OFFSETs grandes e timeouts no PostgREST.
+      while (!finished && !recordError) {
+        const { data, error: pageError } = await client
+          .from('epidemiological_records')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
+          .gt('id', lastId)
+          .order('id')
+          .limit(pageSize)
 
-        for (const result of pages) {
-          if (result.error) {
-            recordError = result.error
-            break
-          }
-          const page = (result.data ?? []) as RecordRow[]
-          allRecords.push(...page)
-          if (page.length < pageSize) {
-            finished = true
-            break
-          }
+        if (pageError) {
+          recordError = pageError
+          break
+        }
+
+        const page = (data ?? []) as RecordRow[]
+        allRecords.push(...page)
+        if (page.length < pageSize) {
+          finished = true
+        } else {
+          lastId = page[page.length - 1].id
         }
       }
       if (!alive) return
