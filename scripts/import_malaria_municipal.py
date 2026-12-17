@@ -131,7 +131,9 @@ def normalize_ibge_code(value):
     digits = re.sub(r"\D", "", str(value).split(".")[0])
     if len(digits) not in (6, 7):
         return None
-    return digits.zfill(7)
+    # O SIVEP pode trazer código municipal com 6 dígitos (prefixo IBGE)
+    # ou o código completo de 7 dígitos. Não completar prefixos com zero.
+    return digits
 
 
 def read_year(year):
@@ -195,8 +197,13 @@ def get_area_ids(base, key):
         areas.extend(page)
         if len(page) < page_size:
             break
-    ids = {str(row["ibge_code"]): row["id"] for row in areas}
-    if len(ids) < 5000:
+    ids = {}
+    for row in areas:
+        code = str(row["ibge_code"])
+        ids[code] = row["id"]
+        if len(code) == 7:
+            ids.setdefault(code[:6], row["id"])
+    if len([code for code in ids if len(code) == 7]) < 5000:
         raise RuntimeError(
             f"Consulta incompleta de municípios no Supabase: somente {len(ids)} IDs."
         )
