@@ -36,16 +36,30 @@ function App() {
         setLoading(false)
         return
       }
-      const [diseaseResult, recordResult] = await Promise.all([
-        supabase.from('diseases').select('id, slug, name, description').order('name'),
-        supabase.from('epidemiological_records').select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)').limit(10000),
-      ])
+      const diseaseResult = await supabase.from('diseases').select('id, slug, name, description').order('name')
+      const allRecords: RecordRow[] = []
+      let recordError: { message: string } | null = null
+      const pageSize = 1000
+      for (let from = 0; ; from += pageSize) {
+        const { data, error: pageError } = await supabase
+          .from('epidemiological_records')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
+          .order('id')
+          .range(from, from + pageSize - 1)
+        if (pageError) {
+          recordError = pageError
+          break
+        }
+        const page = (data ?? []) as RecordRow[]
+        allRecords.push(...page)
+        if (page.length < pageSize) break
+      }
       if (!alive) return
-      if (diseaseResult.error || recordResult.error) {
-        setError(diseaseResult.error?.message || recordResult.error?.message || 'Não foi possível carregar os dados.')
+      if (diseaseResult.error || recordError) {
+        setError(diseaseResult.error?.message || recordError?.message || 'Não foi possível carregar os dados.')
       } else {
         setDiseases(diseaseResult.data ?? [])
-        setRecords((recordResult.data ?? []) as RecordRow[])
+        setRecords(allRecords)
         const dengue = (diseaseResult.data ?? []).find((d: Disease) => d.slug === 'dengue')
         if (dengue) setSelectedDisease(dengue.id)
       }
