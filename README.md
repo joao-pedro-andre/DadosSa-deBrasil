@@ -38,19 +38,31 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 |---|---:|---|---|
 | Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis por Brasil e UFs; óbitos confirmados apenas no Brasil até validação da série estadual. 2026 até SE43, preliminar |
 | Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
-| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |\n| Hanseníase | 2015–2024 | Brasil | 238.204 casos novos por ano de diagnóstico; série consolidada nacional |\n| COVID-19 | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como COVID-19; 2024 preliminar |\n| Influenza | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como Influenza; 2024 preliminar |
+| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |
+| Hanseníase | 2015–2024 | Brasil | 238.204 casos novos por ano de diagnóstico; série consolidada nacional |
+| COVID-19 | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como COVID-19; 2024 preliminar |
+| Influenza | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como Influenza; 2024 preliminar |
+| Tuberculose | 2010–2024 | Brasil | Casos novos por ano de diagnóstico; dados sujeitos a revisão |
+| Malária | 2021–2025 | Brasil | Casos autóctones; óbitos de 2022 a 2025 |
+| Febre amarela | 2024/2025 | Brasil | 123 casos humanos confirmados no período sazonal julho/2024 a junho/2025; não é ano-calendário |
 
 ### Fontes oficiais
 
 - Dengue: [Ministério da Saúde — série histórica de casos prováveis (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/casos-provaveis-dengue-2000-2026.pdf/@@download/file) e [óbitos confirmados (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/serie-historica-de-obitos-confirmados-de-dengue-2000-2026/@@download/file)
 - Chikungunya: [Ministério da Saúde — série histórica de casos prováveis (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-provaveis-de-chikungunya-2014-2026/@@download/file) e [óbitos confirmados (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-de-obitos-confirmados-de-chikungunya-2014-2026/@@download/file)
-- Zika: [Ministério da Saúde — série histórica de casos prováveis (2015–2023)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/z/zika-virus/situacao-epidemiologica/serie-historica-casos-provaveis-de-zika-2015-2023/@@download/file)\n- Hanseníase: [Ministério da Saúde — Boletim Epidemiológico Especial, janeiro de 2026](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/especiais/2026/boletim-epidemiologico-de-hanseniase-numero-especial-jan-2026.pdf), Figura 1 (casos novos, 2015–2024).
+- Zika: [Ministério da Saúde — série histórica de casos prováveis (2015–2023)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/z/zika-virus/situacao-epidemiologica/serie-historica-casos-provaveis-de-zika-2015-2023/@@download/file)
+- Hanseníase: [Ministério da Saúde — Boletim Epidemiológico Especial, janeiro de 2026](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/especiais/2026/boletim-epidemiologico-de-hanseniase-numero-especial-jan-2026.pdf), Figura 1 (casos novos, 2015–2024).
+- Tuberculose: [Ministério da Saúde — apresentação de dados epidemiológicos (Sinan/IBGE)](https://www.gov.br/saude/pt-br/centrais-de-conteudo/apresentacoes/2024/apresentacao-dados-epidemiologicos-da-tuberculose-no-brasil).
+- Malária: [Ministério da Saúde — situação epidemiológica](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/m/malaria/situacao-epidemiologica-da-malaria).
+- Febre amarela: [Ministério da Saúde — monitoramento 2024/2025](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/janeiro/vacinacao-contra-sarampo-e-febre-amarela-e-intensificada-em-locais-de-grande-circulacao-na-capital-paulista).
 
 **Limitações conhecidas:** a série de Zika localizada termina em 2023. Na série de dengue, a soma das UFs da Região Norte em 2020 diverge do subtotal regional publicado no mesmo arquivo; os valores individuais por UF foram preservados e essa divergência está registrada na metodologia da fonte no banco. Não se deve recalcular o subtotal regional desse ano até esclarecimento oficial. Na série de óbitos de chikungunya, a soma das UFs do Sudeste em 2026 (3) diverge do subtotal regional publicado (9); a diferença foi mantida sem redistribuição.
 
 ### Mapa
 
-A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual. COVID-19 e Influenza foram importadas como hospitalizações e óbitos por SRAG, exclusivamente nacionais, com 2024 parcial até a SE9. Essas séries não representam casos leves ou moderados sem hospitalização.\n\nA geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
+A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual. COVID-19 e Influenza foram importadas como hospitalizações e óbitos por SRAG, exclusivamente nacionais, com 2024 parcial até a SE9. Essas séries não representam casos leves ou moderados sem hospitalização. Tuberculose foi importada como casos novos nacionais, não coeficientes de incidência. Malária considera apenas casos autóctones, excluindo importados. Febre amarela está representada por um único total nacional do período sazonal 2024/2025; não há série anual contínua nem detalhamento estadual importado nesta versão.
+
+A geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
 
 ## Doenças previstas
 
