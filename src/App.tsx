@@ -257,7 +257,7 @@ function App() {
                 ]).map((d, i) => {
                   const Icon = diseaseIcons[i % diseaseIcons.length]
                   const count = records.filter(r => r.disease_id === d.id).length
-                  return <button className="disease-row" key={d.id} onClick={() => setSelectedDisease(diseases.some(x => x.id === d.id) ? d.id : 'all')}><span className="disease-icon"><Icon size={16}/></span><span>{d.name}</span><small>{count ? `${count} registros` : 'Aguardando dados'}</small></button>
+                  return <button className="disease-row" key={d.id} onClick={() => setSelectedDisease(diseases.some(x => x.id === d.id) ? d.id : 'all')}><span className="disease-icon"><Icon size={16}/></span><span>{d.name}</span></button>
                 })}
               </div>
               <button className="text-link" onClick={() => setActiveNav('Doenças')}>Ver catálogo completo <span>→</span></button>
