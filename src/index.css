@@ -503,3 +503,23 @@ select{color-scheme:dark}
  .panorama-row-top strong{grid-column:3;grid-row:1}
  .panorama-track{margin-left:29px}
 }
+
+
+/* Fichas individuais e exportação */
+.export-actions,.disease-detail-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.export-actions .export-button,.disease-detail-actions .export-button{padding:10px 13px;font-size:11px}
+.disease-row small{margin-left:auto;color:#65dcd0;font-size:9px;white-space:nowrap}
+.disease-detail-page{scroll-margin-top:90px}
+.disease-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 26px}
+.disease-detail-stats>div{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid #294760;border-radius:10px;background:linear-gradient(145deg,#132d44,#102238);min-width:0}
+.disease-detail-stats span{font-size:8px;color:#8da7bf;font-weight:700;letter-spacing:.5px}
+.disease-detail-stats strong{font:800 19px Manrope,sans-serif;color:#e7f5ff;overflow-wrap:anywhere}
+.disease-detail-subheading{margin-top:28px}
+.disease-detail-map{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:16px;align-items:center;margin-top:14px}
+.disease-detail-map svg{width:100%;height:auto;max-height:430px}
+.disease-state-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:390px;overflow:auto}
+.disease-state-grid>div{display:flex;justify-content:space-between;gap:5px;padding:8px;border:1px solid #29465f;border-radius:8px;background:#10263b}
+.disease-state-grid span{font-size:9px;color:#8daac2;font-weight:700}
+.disease-state-grid strong{font-size:9px;color:#e2effb;font-variant-numeric:tabular-nums}
+.disease-detail-actions{margin-top:18px;color:#9bb4ca;font-size:11px}
+@media(max-width:700px){.export-actions{width:100%}.export-actions .export-button{flex:1;justify-content:center}.disease-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.disease-detail-map{grid-template-columns:1fr}.disease-state-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
