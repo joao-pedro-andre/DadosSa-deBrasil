@@ -53,7 +53,8 @@ function App() {
       while (!finished && !recordError) {
         const { data, error: pageError } = await client
           .from('epidemiological_records')
-          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
+          .or('area_type.eq.country,area_type.eq.state', { foreignTable: 'geographic_areas' })
           .gt('id', lastId)
           .order('id')
           .limit(pageSize)
@@ -411,6 +412,8 @@ function App() {
 type MunicipalFeature = { properties?: Record<string, unknown>; geometry: { type: string; coordinates: any } }
 function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, diseases, onSelectState }: { stateUf:string; diseaseId:string; year:string; metric:string; records:RecordRow[]; diseases:Disease[]; onSelectState:(uf:string)=>void }) {
   const [features,setFeatures] = useState<MunicipalFeature[]>([])
+  const [municipalRecords,setMunicipalRecords] = useState<RecordRow[]>([])
+  const [loadingMunicipal,setLoadingMunicipal] = useState(false)
   const [loadingMap,setLoadingMap] = useState(false)
   const [error,setError] = useState('')
   const [selected,setSelected] = useState('')
@@ -427,6 +430,48 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
       .finally(() => { if (live) setLoadingMap(false) })
     return () => { live = false }
   },[stateUf])
+  useEffect(() => {
+    let live = true
+    setMunicipalRecords([])
+    if (!stateUf || !diseaseId || !supabase) return () => { live = false }
+    const client = supabase
+    async function loadMunicipalRecords() {
+      setLoadingMunicipal(true)
+      let lastId = 0
+      const collected: RecordRow[] = []
+      while (live) {
+        const { data, error: queryError } = await client
+          .from('epidemiological_records')
+          .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
+          .eq('geographic_areas.area_type', 'municipality')
+          .eq('geographic_areas.state_uf', stateUf)
+          .eq('disease_id', diseaseId)
+          .eq('metric', metric)
+          .gt('id', lastId)
+          .order('id')
+          .limit(1000)
+        if (queryError) {
+          if (live) setError(queryError.message)
+          break
+        }
+        const page = (data ?? []) as RecordRow[]
+        collected.push(...page)
+        if (page.length < 1000) break
+        lastId = page[page.length - 1].id
+      }
+      if (live) {
+        setMunicipalRecords(collected)
+        setLoadingMunicipal(false)
+      }
+    }
+    loadMunicipalRecords().catch(e => {
+      if (live) {
+        setError(e instanceof Error ? e.message : 'Falha ao consultar os dados municipais.')
+        setLoadingMunicipal(false)
+      }
+    })
+    return () => { live = false }
+  }, [stateUf, diseaseId, metric])
   const places = useMemo(() => features.map(f => {
     const p=f.properties || {}
     return { f, code:String(p.cd_geocmu || p.CD_GEOCMU || p.codigo_ibge || p.id || ''), name:String(p.nome || p.NM_MUNICIP || p.name || p.NM_MUN || 'Município') }
@@ -434,18 +479,18 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
   const visible = places.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
   const picked = places.find(p => p.code === selected)
   const diseaseName = diseases.find(d => d.id === diseaseId)?.name || 'Doença selecionada'
-  const municipalRows = useMemo(() => records.filter(r =>
-    getArea(r)?.area_type === 'municipality' && r.disease_id === diseaseId && r.metric === metric &&
+  const municipalRows = useMemo(() => municipalRecords.filter(r =>
+    r.disease_id === diseaseId && r.metric === metric &&
     (year === 'all' || String(r.reference_year) === year)
-  ), [records,diseaseId,metric,year])
+  ), [municipalRecords,diseaseId,metric,year])
   const municipalMapYear = year === 'all'
     ? (municipalRows.length ? Math.max(...municipalRows.map(r => r.reference_year)) : null)
     : Number(year)
   const municipalMapRows = municipalMapYear === null ? [] : municipalRows.filter(r => r.reference_year === municipalMapYear)
   const municipalValueByCode = useMemo(() => new Map(municipalMapRows.map(r => [getArea(r)?.ibge_code ?? '', Number(r.value)])), [municipalMapRows])
   const municipalMax = Math.max(1,...Array.from(municipalValueByCode.values()))
-  const epi = records.filter(r => getArea(r)?.area_type === 'municipality' && getArea(r)?.ibge_code === selected && r.disease_id === diseaseId && r.metric === metric && (year === 'all' || String(r.reference_year) === year)).sort((a,b) => b.reference_year-a.reference_year)[0]
-  const coverage = new Set(records.filter(r => getArea(r)?.area_type === 'municipality' && r.disease_id === diseaseId && r.metric === metric).map(r => getArea(r)?.ibge_code)).size
+  const epi = municipalRecords.filter(r => getArea(r)?.ibge_code === selected && (year === 'all' || String(r.reference_year) === year)).sort((a,b) => b.reference_year-a.reference_year)[0]
+  const coverage = new Set(municipalRecords.map(r => getArea(r)?.ibge_code)).size
   const bounds = useMemo(() => {
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity
     features.forEach(f => {
@@ -479,6 +524,7 @@ function MunicipalityExplorer({ stateUf, diseaseId, year, metric, records, disea
           const opacity=value === undefined ? 0.16 : 0.28 + (value/municipalMax)*0.72
           return <path key={p.code} d={path(p.f)} className={'municipal-shape '+(selected===p.code?'selected':'')+(value!==undefined?' has-data':'')} style={value!==undefined?{fill:`rgba(39,169,158,${opacity})`}:undefined} onClick={()=>setSelected(p.code)} role="button" tabIndex={0} aria-label={p.name} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(p.code)}}}><title>{p.name}{value!==undefined?` · ${value.toLocaleString('pt-BR')} casos em ${municipalMapYear}`:' · Sem dado municipal para o período'}</title></path>
         })}</svg>}
+        {loadingMunicipal && <p className="map-attribution">Carregando registros epidemiológicos de {stateUf}...</p>}
         <div className="municipal-map-legend"><span><i className="map-no-data"/> Sem dado</span><span><i className="map-with-data"/> Menor volume</span><span><i className="map-high-data"/> Maior volume</span></div>
         <p className="map-attribution">Malha geográfica derivada do IBGE · projeto br-geojson · licença CC0 1.0. Dados epidemiológicos: SINAN/Ministério da Saúde.</p>
       </div>
