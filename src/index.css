@@ -416,3 +416,32 @@ select{color-scheme:dark}
 .territorial-note{margin-top:14px;padding:11px 13px;border:1px solid #29435a;border-radius:8px;background:#0b1a2b;color:#8da6bf;font-size:9px;line-height:1.6}
 @media(max-width:1000px){.territorial-region-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.territorial-overview{padding:16px}.territorial-region-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.territorial-region-card{padding:12px 10px}.territorial-region-card>strong{font-size:18px}.territorial-coverage{grid-template-columns:1fr}.territorial-year{font-size:9px}}
+
+
+/* Explorador cartográfico municipal */
+.municipal-explorer{margin-top:22px}
+.municipal-controls{display:grid;grid-template-columns:1fr 1.2fr 1.4fr;gap:12px;margin:20px 0}
+.municipal-controls label{display:flex;flex-direction:column;gap:7px;color:#8ca6bf;font-size:9px;font-weight:700;letter-spacing:.7px}
+.municipal-controls select,.municipal-controls input{width:100%;min-width:0;padding:11px 12px;border:1px solid #294760;border-radius:9px;background:#10263b;color:#e3effb;font-size:12px;outline:none}
+.municipal-controls select:focus,.municipal-controls input:focus{border-color:#36d5c4;box-shadow:0 0 0 3px #36d5c41b}
+.municipal-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(245px,.8fr);gap:18px;align-items:start}
+.municipal-map-wrap{min-width:0;padding:12px;border:1px solid #25445f;border-radius:12px;background:radial-gradient(ellipse at center,#16334a,#0c1b2d)}
+.municipal-map-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cce0f2;font-size:11px;font-weight:700}
+.municipal-map-caption small{color:#819bb5;font-size:9px;font-weight:400}
+.municipal-svg{display:block;width:100%;height:auto;max-height:620px;margin:10px auto}
+.municipal-shape{fill:#173e55;stroke:#6d9aaf;stroke-width:.65;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s ease,stroke .15s ease}
+.municipal-shape:hover{fill:#267b83;stroke:#9af5e8;stroke-width:1.2}
+.municipal-shape.selected{fill:#27a99e;stroke:#e0fff8;stroke-width:1.6}
+.municipal-shape:focus-visible{outline:none;stroke:#ffd166;stroke-width:2}
+.municipal-detail{padding:18px;border:1px solid #294760;border-radius:11px;background:linear-gradient(145deg,#132c43,#0e2034);min-width:0}
+.municipal-detail h3{font:700 20px Manrope,sans-serif;color:#eef7ff;margin:10px 0 5px}
+.municipal-detail>small{color:#8ba6bf;font-size:10px}
+.municipal-detail>strong{display:block;color:#67e4d5;font:800 28px Manrope,sans-serif;margin-top:20px}
+.municipal-detail>p{color:#91a9c0;font-size:11px;line-height:1.65}
+.municipal-metric{display:block;color:#9ab4ca;font-size:10px;margin-top:4px;line-height:1.5}
+.municipal-coverage{display:flex;flex-direction:column;gap:4px;margin-top:18px;padding:12px;border:1px solid #2b4d65;border-radius:9px;background:#0b1c2d}
+.municipal-coverage b{color:#62dfd1;font:800 20px Manrope,sans-serif}
+.municipal-coverage span{color:#8da7c0;font-size:9px}
+.municipal-disclaimer{margin-top:13px!important;padding-top:12px;border-top:1px solid #28425a;font-size:9px!important}
+@media(max-width:850px){.municipal-layout{grid-template-columns:1fr}.municipal-detail{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}.municipal-detail .municipal-disclaimer{grid-column:1/-1}}
+@media(max-width:650px){.municipal-controls{grid-template-columns:1fr}.municipal-detail{display:block}.municipal-map-wrap{padding:7px}.municipal-svg{max-height:440px}}
