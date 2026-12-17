@@ -25,6 +25,7 @@ function App() {
   const [selectedMetric, setSelectedMetric] = useState<'cases' | 'deaths'>('cases')
   const [selectedArea, setSelectedArea] = useState('BR')
   const [hoveredUf, setHoveredUf] = useState<string | null>(null)
+  const [mapZoom, setMapZoom] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -203,10 +204,12 @@ function App() {
 
           {activeNav === 'Mapa epidemiológico' && <section className="panel" style={{marginTop:22,padding:24}}>
             <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>Mapa epidemiológico por estado</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
-            {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : mapRows.length === 0 ? <EmptyState title="Sem dados estaduais para este período" text="A série selecionada ainda não possui dados por unidade da Federação para esta métrica e ano."/> : <div className="interactive-map-layout">
+            {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : <div className="interactive-map-layout">
               <div className="map-visual-column">
-                <div className="map-instruction"><span className="map-pulse" /> Passe o mouse para pré-visualizar e clique em um estado para filtrar o painel.</div>
-                <svg viewBox={brazilMap.viewBox} role="group" aria-label={`Mapa interativo do Brasil por estado em ${mapYear}`} className="brazil-interactive-map">
+                <div className="map-instruction"><span className="map-pulse" /> Explore o território: passe o mouse, selecione estados e use os controles de zoom.</div>
+                <div className="map-canvas">
+                <svg viewBox={brazilMap.viewBox} role="group" aria-label={`Mapa interativo do Brasil por estado em ${mapYear ?? 'sem dados estaduais'}`} className="brazil-interactive-map">
+                  <g transform={`translate(${(Number(brazilMap.viewBox.split(' ')[2]) || 1000) * (1-mapZoom)/2} ${(Number(brazilMap.viewBox.split(' ')[3]) || 1000) * (1-mapZoom)/2}) scale(${mapZoom})`}>
                   {brazilMap.locations.map(location => {
                     const uf = location.id.toUpperCase()
                     const value = mapValueByUf.get(uf)
@@ -233,7 +236,16 @@ function App() {
                       <title>{`${location.name}: ${value === undefined ? 'sem dado' : value.toLocaleString('pt-BR')}`}</title>
                     </path>
                   })}
+                  </g>
                 </svg>
+                <div className="map-zoom-controls" aria-label="Controles de zoom">
+                  <button onClick={() => setMapZoom(z => Math.min(2.5, Number((z + 0.25).toFixed(2))))} aria-label="Aumentar zoom" disabled={mapZoom >= 2.5}>+</button>
+                  <span>{Math.round(mapZoom * 100)}%</span>
+                  <button onClick={() => setMapZoom(z => Math.max(1, Number((z - 0.25).toFixed(2))))} aria-label="Diminuir zoom" disabled={mapZoom <= 1}>−</button>
+                  <button onClick={() => setMapZoom(1)} aria-label="Redefinir zoom" title="Redefinir zoom">↺</button>
+                </div>
+                </div>
+                {!mapRows.length && <div className="map-data-notice"><AlertCircle size={15}/> Esta doença não possui dados estaduais para o período selecionado. O mapa permanece disponível, mas os estados ficam sem classificação epidemiológica.</div>}
                 <div className="map-hover-card" aria-live="polite">
                   {hoveredUf ? <>
                     <span>{hoveredStateName ?? hoveredUf}</span>
@@ -249,8 +261,8 @@ function App() {
                   <span className="map-detail-kicker">ESTADO SELECIONADO</span>
                   <h3>{selectedArea === 'BR' ? 'Brasil' : selectedStateRow ? getArea(selectedStateRow)?.name : 'Estado sem registro'}</h3>
                   {selectedArea === 'BR' ? <>
-                    <strong>{mapStateTotal.toLocaleString('pt-BR')}</strong>
-                    <small>Total dos estados com dados no mapa</small>
+                    <strong>{mapRows.length ? mapStateTotal.toLocaleString('pt-BR') : '—'}</strong>
+                    <small>{mapRows.length ? 'Soma dos registros estaduais disponíveis no mapa' : 'Sem desagregação por unidade federativa nesta série'}</small>
                   </> : selectedStateRow ? <>
                     <strong>{Number(selectedStateRow.value).toLocaleString('pt-BR')}</strong>
                     <small>{selectedMetric === 'cases' ? casesLabel : 'Óbitos registrados'} · {mapYear}</small>
@@ -271,7 +283,7 @@ function App() {
                   })}
                   {rankedMapRows.length === 0 && <p className="map-no-ranking">Não há registros estaduais para esta seleção.</p>}
                 </div>
-                <button className="map-reset-button" onClick={() => setSelectedArea('BR')}>Limpar seleção do estado</button>
+                <button className="map-reset-button" onClick={() => { setSelectedArea('BR'); setMapZoom(1) }}>Limpar seleção e redefinir mapa</button>
               </aside>
             </div>}
           </section>}
