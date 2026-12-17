@@ -9,7 +9,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
-type RecordRow = { id: number; disease_id: string; reference_year: number; metric: string; value: number; data_status: string }
+type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; metric: string; value: number; data_status: string; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string } | null }
 
 const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
 const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
@@ -19,6 +19,7 @@ function App() {
   const [records, setRecords] = useState<RecordRow[]>([])
   const [selectedDisease, setSelectedDisease] = useState('all')
   const [selectedYear, setSelectedYear] = useState('all')
+  const [selectedArea, setSelectedArea] = useState('BR')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -33,14 +34,16 @@ function App() {
       }
       const [diseaseResult, recordResult] = await Promise.all([
         supabase.from('diseases').select('id, slug, name, description').order('name'),
-        supabase.from('epidemiological_records').select('id, disease_id, reference_year, metric, value, data_status').limit(10000),
+        supabase.from('epidemiological_records').select('id, disease_id, geographic_area_id, reference_year, metric, value, data_status, geographic_areas(ibge_code, name, state_uf, area_type)').limit(10000),
       ])
       if (!alive) return
       if (diseaseResult.error || recordResult.error) {
         setError(diseaseResult.error?.message || recordResult.error?.message || 'Não foi possível carregar os dados.')
       } else {
         setDiseases(diseaseResult.data ?? [])
-        setRecords(recordResult.data ?? [])
+        setRecords((recordResult.data ?? []) as RecordRow[])
+        const dengue = (diseaseResult.data ?? []).find((d: Disease) => d.slug === 'dengue')
+        if (dengue) setSelectedDisease(dengue.id)
       }
       setLoading(false)
     }
@@ -50,8 +53,9 @@ function App() {
 
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
-    (selectedYear === 'all' || String(row.reference_year) === selectedYear)
-  ), [records, selectedDisease, selectedYear])
+    (selectedYear === 'all' || String(row.reference_year) === selectedYear) &&
+    (row.geographic_areas?.ibge_code === selectedArea)
+  ), [records, selectedDisease, selectedYear, selectedArea])
 
   const chartData = useMemo(() => {
     const byYear = new Map<number, number>()
@@ -125,6 +129,7 @@ function App() {
           <section className="filter-bar">
             <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
             <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.ibge_code, r.geographic_areas?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
             <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
             <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
           </section>
@@ -141,9 +146,9 @@ function App() {
 
           <section className="content-grid">
             <div className="panel chart-panel">
-              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Visualização anual dos registros selecionados</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
+              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Casos prováveis por ano — {selectedArea === 'BR' ? 'Brasil' : 'Bahia'}</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
               {filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), 'Casos prováveis']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
-              <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>Fonte: bases oficiais integradas</span></div>
+              <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>Fonte: Ministério da Saúde / SINAN</span></div>
             </div>
             <div className="panel source-panel">
               <div className="panel-heading"><div><span className="panel-kicker">COBERTURA</span><h2>Doenças monitoradas</h2><p>Escopo inicial do projeto</p></div></div>
