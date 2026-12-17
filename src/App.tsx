@@ -3,7 +3,7 @@ import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
-  SlidersHorizontal, Stethoscope, Syringe, TrendingUp
+  SlidersHorizontal, Stethoscope, Syringe, TrendingUp, MapPinned, GitCompareArrows
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import brazil from '@svg-maps/brazil'
@@ -30,6 +30,9 @@ function App() {
   const [error, setError] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [activeNav, setActiveNav] = useState('Visão geral')
+  const [compareDiseaseA, setCompareDiseaseA] = useState('')
+  const [compareDiseaseB, setCompareDiseaseB] = useState('')
+  const [compareMetric, setCompareMetric] = useState<'cases' | 'deaths'>('cases')
 
   useEffect(() => {
     let alive = true
@@ -107,11 +110,56 @@ function App() {
   const mapStateTotal = mapRows.reduce((sum, row) => sum + Number(row.value), 0)
   const hoveredStateName = brazilMap.locations.find(location => location.id.toUpperCase() === hoveredUf)?.name
 
+  const nationalRows = records.filter(r => getArea(r)?.area_type === 'country' && getArea(r)?.ibge_code === 'BR')
+  const comparableDiseases = diseases.filter(d => nationalRows.some(r => r.disease_id === d.id && r.metric === compareMetric))
+  const defaultCompareA = comparableDiseases.find(d => d.slug === 'dengue')?.id ?? comparableDiseases[0]?.id ?? ''
+  const defaultCompareB = comparableDiseases.find(d => d.id !== (compareDiseaseA || defaultCompareA))?.id ?? ''
+  const activeCompareA = compareDiseaseA || defaultCompareA
+  const activeCompareB = compareDiseaseB || defaultCompareB
+  const compareRowsA = nationalRows.filter(r => r.disease_id === activeCompareA && r.metric === compareMetric)
+  const compareRowsB = nationalRows.filter(r => r.disease_id === activeCompareB && r.metric === compareMetric)
+  const comparisonYears = Array.from(new Set([...compareRowsA, ...compareRowsB].map(r => r.reference_year))).sort((a,b) => a-b)
+  const comparisonChartData = comparisonYears.map(year => ({
+    year,
+    diseaseA: compareRowsA.find(r => r.reference_year === year)?.value ?? null,
+    diseaseB: compareRowsB.find(r => r.reference_year === year)?.value ?? null,
+  }))
+  const latestCompareA = [...compareRowsA].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const latestCompareB = [...compareRowsB].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const compareNameA = diseases.find(d => d.id === activeCompareA)?.name ?? 'Doença A'
+  const compareNameB = diseases.find(d => d.id === activeCompareB)?.name ?? 'Doença B'
+
+  const ufRegion: Record<string,string> = {
+    AC:'Norte', AP:'Norte', AM:'Norte', PA:'Norte', RO:'Norte', RR:'Norte', TO:'Norte',
+    AL:'Nordeste', BA:'Nordeste', CE:'Nordeste', MA:'Nordeste', PB:'Nordeste', PE:'Nordeste', PI:'Nordeste', RN:'Nordeste', SE:'Nordeste',
+    DF:'Centro-Oeste', GO:'Centro-Oeste', MT:'Centro-Oeste', MS:'Centro-Oeste',
+    ES:'Sudeste', MG:'Sudeste', RJ:'Sudeste', SP:'Sudeste',
+    PR:'Sul', RS:'Sul', SC:'Sul',
+  }
+  const stateRowsForRegion = records.filter(r =>
+    r.disease_id === selectedDisease && r.metric === selectedMetric &&
+    getArea(r)?.area_type === 'state' && (selectedYear === 'all' || String(r.reference_year) === selectedYear)
+  )
+  const regionalYear = selectedYear === 'all'
+    ? (stateRowsForRegion.length ? Math.max(...stateRowsForRegion.map(r => r.reference_year)) : null)
+    : Number(selectedYear)
+  const regionalRows = regionalYear === null ? [] : stateRowsForRegion.filter(r => r.reference_year === regionalYear)
+  const regionNames = ['Norte','Nordeste','Centro-Oeste','Sudeste','Sul']
+  const regionalData = regionNames.map(region => ({
+    region,
+    value: regionalRows.filter(r => ufRegion[getArea(r)?.state_uf ?? ''] === region).reduce((sum,r) => sum + Number(r.value),0),
+    states: new Set(regionalRows.filter(r => ufRegion[getArea(r)?.state_uf ?? ''] === region).map(r => getArea(r)?.state_uf)).size,
+  }))
+  const regionalTotal = regionalData.reduce((sum,r) => sum + r.value,0)
+  const regionalMax = Math.max(1,...regionalData.map(r => r.value))
+
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
     { label: 'Doenças', icon: HeartPulse },
     { label: 'Mapa epidemiológico', icon: MapIcon },
-    { label: 'Fontes de dados', icon: Database },
+    { label: 'Comparações', icon: GitCompareArrows },
+    { label: 'Análise regional', icon: MapPinned },
+    { label: 'Fontes de dados', icon: Database }, 
     { label: 'Metodologia', icon: BookOpen },
   ]
 
@@ -287,6 +335,37 @@ function App() {
               </aside>
             </div>}
           </section>}
+          {activeNav === 'Comparações' && <section className="panel analysis-panel">
+            <div className="panel-heading"><div><span className="panel-kicker">ANÁLISE COMPARATIVA</span><h2>Compare a evolução de duas doenças</h2><p>Comparação de séries nacionais publicadas para o mesmo indicador.</p></div></div>
+            <div className="analysis-controls">
+              <label>PRIMEIRA DOENÇA<select value={activeCompareA} onChange={e => setCompareDiseaseA(e.target.value)}>{comparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+              <label>SEGUNDA DOENÇA<select value={activeCompareB} onChange={e => setCompareDiseaseB(e.target.value)}>{comparableDiseases.filter(d => d.id !== activeCompareA).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+              <label>INDICADOR<select value={compareMetric} onChange={e => setCompareMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
+            </div>
+            {comparableDiseases.length < 2 || !activeCompareA || !activeCompareB ? <EmptyState title="Comparação indisponível" text="Ainda não existem duas doenças com séries nacionais para este indicador."/> : <>
+              <div className="comparison-kpis">
+                <div className="comparison-kpi"><span>{compareNameA}</span><strong>{latestCompareA ? Number(latestCompareA.value).toLocaleString('pt-BR') : '—'}</strong><small>{latestCompareA ? `Último ano disponível: ${latestCompareA.reference_year}` : 'Sem série para este indicador'}</small></div>
+                <div className="comparison-kpi"><span>{compareNameB}</span><strong>{latestCompareB ? Number(latestCompareB.value).toLocaleString('pt-BR') : '—'}</strong><small>{latestCompareB ? `Último ano disponível: ${latestCompareB.reference_year}` : 'Sem série para este indicador'}</small></div>
+              </div>
+              {comparisonChartData.length ? <div className="analysis-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={comparisonChartData} margin={{top:12,right:18,left:8,bottom:4}}><CartesianGrid stroke="#294158" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{fill:'#91a9c1',fontSize:11}} tickLine={false} axisLine={false}/><YAxis tickFormatter={value => new Intl.NumberFormat('pt-BR',{notation:'compact'}).format(Number(value))} tick={{fill:'#91a9c1',fontSize:10}} tickLine={false} axisLine={false} width={58}/><Tooltip contentStyle={{background:'#10263b',border:'1px solid #31516c',borderRadius:10,color:'#e5f1fc'}} labelFormatter={label => `Ano ${label}`} formatter={(value,name) => [value === null ? 'Sem dado' : Number(value).toLocaleString('pt-BR'),name === 'diseaseA' ? compareNameA : compareNameB]}/><Line connectNulls={false} type="monotone" dataKey="diseaseA" name={compareNameA} stroke="#35d5c4" strokeWidth={3} dot={{r:3,fill:'#35d5c4'}}/><Line connectNulls={false} type="monotone" dataKey="diseaseB" name={compareNameB} stroke="#7aa9ff" strokeWidth={3} dot={{r:3,fill:'#7aa9ff'}}/></LineChart></ResponsiveContainer></div> : <EmptyState title="Sem dados para comparar" text="Não há anos em comum ou registros nacionais para as doenças selecionadas."/>}
+              <p className="analysis-disclaimer">A comparação apresenta contagens publicadas por cada fonte. Diferenças de definição, período de notificação e metodologia impedem interpretar os valores como risco relativo entre doenças.</p>
+            </>}
+          </section>}
+
+          {activeNav === 'Análise regional' && <section className="panel analysis-panel">
+            <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO REGIONAL</span><h2>Como os registros se distribuem pelo Brasil?</h2><p>Agregação das unidades federativas com dados disponíveis — {regionalYear ?? 'sem ano disponível'}.</p></div></div>
+            <div className="analysis-controls">
+              <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Selecione uma doença</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+              <label>INDICADOR<select value={selectedMetric} onChange={e => setSelectedMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
+              <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Último disponível</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select></label>
+            </div>
+            {regionalRows.length === 0 ? <EmptyState title="Não há dados estaduais para esta seleção" text="A análise regional só é exibida quando existem registros por unidade federativa. No momento, a cobertura estadual está disponível para dengue, chikungunya e zika."/> : <>
+              <div className="regional-summary"><strong>{regionalTotal.toLocaleString('pt-BR')}</strong><span>registros somados nas UFs disponíveis em {regionalYear}</span><small>{new Set(regionalRows.map(r => getArea(r)?.state_uf)).size} de 27 unidades federativas com dados</small></div>
+              <div className="regional-bars">{regionalData.map(item => <div className="regional-row" key={item.region}><div className="regional-label"><b>{item.region}</b><span>{item.states} UFs</span><strong>{item.value ? item.value.toLocaleString('pt-BR') : '—'}</strong></div><div className="regional-track"><i style={{width:`${item.value / regionalMax * 100}%`}}/></div></div>)}</div>
+              <p className="analysis-disclaimer">Os totais regionais somam somente registros estaduais disponíveis. Não representam estimativas populacionais nem permitem comparação de incidência sem denominadores demográficos.</p>
+            </>}
+          </section>}
+
           <section className="bottom-grid">
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. A visualização cartográfica e o detalhamento municipal serão as próximas etapas.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
