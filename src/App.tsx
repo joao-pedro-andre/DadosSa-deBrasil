@@ -69,8 +69,10 @@ function App() {
     return Array.from(byYear, ([year, value]) => ({ year, value })).sort((a, b) => a.year - b.year)
   }, [filtered, selectedMetric])
 
-  const totalCases = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
-  const totalDeaths = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
+  const caseRows = filtered.filter(r => r.metric === 'cases')
+  const deathRows = filtered.filter(r => r.metric === 'deaths')
+  const totalCases = selectedDisease === 'all' || caseRows.length === 0 ? null : caseRows.reduce((sum, r) => sum + Number(r.value), 0)
+  const totalDeaths = selectedDisease === 'all' || deathRows.length === 0 ? null : deathRows.reduce((sum, r) => sum + Number(r.value), 0)
   const lastYear = filtered.length ? Math.max(...filtered.map(r => r.reference_year)) : null
   const latestRecord = filtered.filter(r => r.metric === selectedMetric).sort((a, b) => b.reference_year - a.reference_year)[0]
   const latestStatus = latestRecord?.data_status === 'preliminary' ? `Preliminar${latestRecord.reference_period ? ` — ${latestRecord.reference_period}` : ''}` : latestRecord?.updated_at_source ? `Fonte atualizada em ${new Date(`${latestRecord.updated_at_source}T00:00:00`).toLocaleDateString('pt-BR')}` : 'Conforme publicação oficial'
@@ -150,7 +152,7 @@ function App() {
           {error && <div className="notice warning"><AlertCircle size={18}/><div><b>Falha ao consultar o banco</b><span>{error}</span></div></div>}
 
           <section className="metric-grid">
-            <MetricCard label="CASOS REGISTRADOS" value={loading ? '—' : totalCases === null ? '—' : totalCases.toLocaleString('pt-BR')} icon={Activity} tone="blue" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Casos prováveis registrados'} />
+            <MetricCard label="CASOS PROVÁVEIS" value={loading ? '—' : totalCases === null ? '—' : totalCases.toLocaleString('pt-BR')} icon={Activity} tone="blue" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Casos prováveis registrados'} />
             <MetricCard label="ÓBITOS REGISTRADOS" value={loading ? '—' : totalDeaths === null ? '—' : totalDeaths.toLocaleString('pt-BR')} icon={HeartPulse} tone="red" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Óbitos registrados'} />
             <MetricCard label="DOENÇAS MONITORADAS" value={loading ? '—' : String(diseaseCount || 9).padStart(2, '0')} icon={Stethoscope} tone="green" foot="Doenças no escopo do observatório" />
             <MetricCard label="ÚLTIMO ANO DISPONÍVEL" value={loading ? '—' : lastYear ? String(lastYear) : '—'} icon={TrendingUp} tone="purple" foot="Conforme registros importados" />
