@@ -35,6 +35,19 @@ function App() {
   const [compareMetric, setCompareMetric] = useState<'cases' | 'deaths'>('cases')
 
   useEffect(() => {
+    const targetIds: Record<string, string> = {
+      'Visão geral': 'section-overview', 'Doenças': 'section-diseases',
+      'Visão territorial': 'section-territorial', 'Mapa epidemiológico': 'section-map',
+      'Detalhamento municipal': 'section-municipal', 'Comparações': 'section-comparisons',
+      'Análise regional': 'section-regional', 'Fontes e metodologia': 'section-methodology',
+    }
+    const timer = window.setTimeout(() => {
+      document.getElementById(targetIds[activeNav])?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [activeNav])
+
+  useEffect(() => {
     let alive = true
     async function load() {
       if (!supabase) {
@@ -208,7 +221,7 @@ function App() {
         </header>
 
         <div className="page-wrap">
-          <section className="welcome-row">
+          <section id="section-overview" className="welcome-row">
             <div>
               <div className="eyebrow"><span /> OBSERVATÓRIO EPIDEMIOLÓGICO</div>
               <h1>{activeNav === 'Visão geral' ? 'Panorama da saúde no Brasil' : activeNav}</h1>
@@ -251,7 +264,7 @@ function App() {
             </div>
             <div className="panel source-panel">
               <div className="panel-heading"><div><span className="panel-kicker">COBERTURA</span><h2>Doenças monitoradas</h2><p>Escopo inicial do projeto</p></div></div>
-              <div className="disease-list">
+              <div id="section-diseases" className="disease-list">
                 {(diseases.length ? diseases : [
                   {id:'d1',name:'Dengue'},{id:'d2',name:'Chikungunya'},{id:'d3',name:'Zika'},{id:'d4',name:'Influenza'},{id:'d5',name:'Febre amarela'},{id:'d6',name:'COVID-19'},{id:'d7',name:'Tuberculose'},{id:'d8',name:'Hanseníase'},{id:'d9',name:'Malária'}
                 ]).map((d, i) => {
@@ -264,7 +277,7 @@ function App() {
             </div>
           </section>
 
-          {activeNav === 'Visão territorial' && <section className="panel territorial-overview">
+          {activeNav === 'Visão territorial' && <section id="section-territorial" className="panel territorial-overview">
             <div className="panel-heading"><div><span className="panel-kicker">INTELIGÊNCIA GEOGRÁFICA</span><h2>Panorama epidemiológico por região</h2><p>Distribuição dos registros estaduais disponíveis no Supabase.</p></div><span className="territorial-year">{regionalYear ?? '—'}</span></div>
             {selectedDisease === 'all' ? <EmptyState title="Escolha uma doença" text="Selecione uma doença no filtro superior para visualizar a distribuição territorial sem misturar indicadores diferentes."/> : regionalRows.length === 0 ? <EmptyState title="Sem cobertura territorial para esta seleção" text="Não há registros por estado para a doença, métrica e período selecionados. Os totais nacionais não são redistribuídos artificialmente entre regiões."/> : <>
               <div className="territorial-region-grid">
@@ -277,7 +290,7 @@ function App() {
               <p className="territorial-note">A distribuição considera somente UFs com registros publicados. Estados sem dados não são tratados como zero; os números representam contagens, não taxas por população.</p>
             </>}
           </section>}
-          {(activeNav === 'Mapa epidemiológico' || activeNav === 'Visão territorial') && <section className="panel" style={{marginTop:22,padding:24}}>
+          {(activeNav === 'Mapa epidemiológico' || activeNav === 'Visão territorial') && <section id="section-map" className="panel" style={{marginTop:22,padding:24}}>
             <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>{activeNav === 'Visão territorial' ? 'Explore os estados brasileiros' : 'Mapa epidemiológico por estado'}</h2><p>{selectedDisease === 'all' ? 'Selecione uma doença para visualizar o mapa.' : `${selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} — ${mapYear ?? 'sem série disponível'}`}</p></div></div>
             {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="O mapa não combina doenças diferentes. Escolha uma doença específica no filtro acima."/> : <div className="interactive-map-layout">
               <div className="map-visual-column">
@@ -362,9 +375,9 @@ function App() {
               </aside>
             </div>}
           </section>}
-          {activeNav === 'Detalhamento municipal' && <MunicipalityExplorer stateUf={Object.entries(ufToIbge).find(([, code]) => code === selectedArea)?.[0] ?? ''} diseaseId={selectedDisease} year={selectedYear} metric={selectedMetric} records={records} diseases={diseases} onSelectState={uf => setSelectedArea(ufToIbge[uf] ?? 'BR')} />}
+          {activeNav === 'Detalhamento municipal' && <div id="section-municipal"><MunicipalityExplorer stateUf={Object.entries(ufToIbge).find(([, code]) => code === selectedArea)?.[0] ?? ''} diseaseId={selectedDisease} year={selectedYear} metric={selectedMetric} records={records} diseases={diseases} onSelectState={uf => setSelectedArea(ufToIbge[uf] ?? 'BR')} /></div>}
 
-          {activeNav === 'Comparações' && <section className="panel analysis-panel">
+          {activeNav === 'Comparações' && <section id="section-comparisons" className="panel analysis-panel">
             <div className="panel-heading"><div><span className="panel-kicker">ANÁLISE COMPARATIVA</span><h2>Compare a evolução de duas doenças</h2><p>Comparação de séries nacionais publicadas para o mesmo indicador.</p></div></div>
             <div className="analysis-controls">
               <label>PRIMEIRA DOENÇA<select value={activeCompareA} onChange={e => setCompareDiseaseA(e.target.value)}>{comparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
@@ -382,7 +395,7 @@ function App() {
           </section>}
 
 
-          {activeNav === 'Fontes e metodologia' && <section className="panel analysis-panel source-methodology">
+          {activeNav === 'Fontes e metodologia' && <section id="section-methodology" className="panel analysis-panel source-methodology">
             <div className="panel-heading"><div><span className="panel-kicker">TRANSPARÊNCIA DOS DADOS</span><h2>Fontes e metodologia</h2><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p></div></div>
             <div className="source-methodology-intro">Os dados são apresentados conforme a definição de cada sistema oficial. Notificações, casos prováveis, resultados positivos e hospitalizações não são medidas equivalentes e não devem ser somados entre doenças.</div>
             <div className="source-methodology-list">
@@ -413,7 +426,7 @@ function App() {
             <p className="analysis-disclaimer">A disponibilidade varia por doença, localidade e ano. Períodos sem registros não devem ser interpretados automaticamente como ausência de casos. Consulte a fonte oficial para detalhes, revisões e limitações de cada base.</p>
           </section>}
 
-          {activeNav === 'Análise regional' && <section className="panel analysis-panel">
+          {activeNav === 'Análise regional' && <section id="section-regional" className="panel analysis-panel">
             <div className="panel-heading"><div><span className="panel-kicker">DISTRIBUIÇÃO REGIONAL</span><h2>Como os registros se distribuem pelo Brasil?</h2><p>Agregação das unidades federativas com dados disponíveis — {regionalYear ?? 'sem ano disponível'}.</p></div></div>
             <div className="analysis-controls">
               <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Selecione uma doença</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
