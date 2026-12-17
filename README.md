@@ -38,7 +38,7 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 |---|---:|---|---|
 | Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis por Brasil e UFs; óbitos confirmados apenas no Brasil até validação da série estadual. 2026 até SE43, preliminar |
 | Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
-| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |\n| Hanseníase | 2015–2024 | Brasil | Casos novos por ano de diagnóstico; série consolidada nacional, sem detalhamento estadual nesta importação |
+| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |\n| Hanseníase | 2015–2024 | Brasil | 238.204 casos novos por ano de diagnóstico; série consolidada nacional |\n| COVID-19 | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como COVID-19; 2024 preliminar |\n| Influenza | 2020–2024 (SE9) | Brasil | Hospitalizações e óbitos por SRAG classificados como Influenza; 2024 preliminar |
 
 ### Fontes oficiais
 
@@ -50,7 +50,7 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 
 ### Mapa
 
-A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual.\n\nA geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
+A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual. COVID-19 e Influenza foram importadas como hospitalizações e óbitos por SRAG, exclusivamente nacionais, com 2024 parcial até a SE9. Essas séries não representam casos leves ou moderados sem hospitalização.\n\nA geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
 
 ## Doenças previstas
 
