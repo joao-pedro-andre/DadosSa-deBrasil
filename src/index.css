@@ -94,3 +94,49 @@ td{padding:10px 9px;border-bottom:1px solid #f0f3f4;color:#506770}
 @media(max-width:1100px){.page-wrap{padding:30px 25px}.topbar{padding:0 25px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}.source-panel{min-height:auto}}
 @media(max-width:700px){.sidebar{transform:translateX(-100%);transition:transform .25s ease;width:270px}.sidebar.sidebar-open{transform:translateX(0)}.mobile-scrim{display:block;position:fixed;inset:0;background:#102d3a80;border:0;z-index:15}.mobile-close{display:block;margin-left:auto;border:0;background:transparent;color:#d9e5e9;font-size:25px}.main-content{margin-left:0}.topbar{height:58px;padding:0 17px}.menu-toggle{display:grid;place-items:center;border:0;background:transparent;color:#36535d;padding:5px;margin-right:10px}.breadcrumb{margin-right:auto}.topbar-right{gap:7px}.page-wrap{padding:25px 16px 18px}.welcome-row{align-items:flex-start;gap:15px;flex-direction:column}h1{font-size:22px}.welcome-row p{font-size:11px}.export-button{align-self:flex-start}.filter-bar{flex-wrap:wrap;gap:12px;padding:13px}.filter-heading{width:100%}.filter-bar label{flex:1;min-width:125px;justify-content:space-between}.filter-bar select{min-width:0;width:100%;max-width:170px}.filter-note{width:100%;margin:0}.metric-grid{gap:9px}.metric-card{padding:13px;min-height:118px}.metric-top{font-size:7px}.metric-card>strong{font-size:22px}.content-grid,.bottom-grid{grid-template-columns:1fr}.panel{padding:15px}.chart-panel{min-height:330px}.bottom-grid{gap:10px}footer{gap:8px;flex-direction:column;line-height:1.5}}
 @media(max-width:380px){.metric-grid{grid-template-columns:1fr 1fr}.metric-card>strong{font-size:20px}.metric-top{letter-spacing:.3px}.disease-row small{font-size:7px}}
+
+/* Mapa epidemiológico interativo */
+.interactive-map-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);gap:28px;align-items:start;margin-top:22px}
+.map-visual-column{min-width:0}
+.map-instruction{display:flex;align-items:center;gap:9px;color:#72868e;font-size:11px;margin:0 0 10px}
+.map-pulse{width:8px;height:8px;border-radius:50%;background:#20aa91;box-shadow:0 0 0 4px #e6f6f1;flex-shrink:0}
+.brazil-interactive-map{display:block;width:100%;height:auto;max-height:480px;overflow:visible}
+.map-state-shape{stroke:#fff;stroke-width:1.2;cursor:pointer;outline:none;transition:filter .16s ease,stroke-width .16s ease}
+.map-state-shape:hover,.map-state-shape.hovered{filter:brightness(.88);stroke:#155b5d;stroke-width:2.2}
+.map-state-shape.selected{stroke:#0e4b50;stroke-width:2.8;filter:drop-shadow(0 2px 2px #123b3b30)}
+.map-state-shape:focus-visible{stroke:#f59e0b;stroke-width:3}
+.map-hover-card{min-height:66px;border:1px solid #e5edef;border-radius:10px;background:#f8fbfb;padding:10px 13px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.map-hover-card>span:first-child{font-size:12px;font-weight:700;color:#36545e}
+.map-hover-card strong{font:800 17px Manrope,sans-serif;color:#167f78;margin-left:auto}
+.map-hover-card small{width:100%;font-size:9px;color:#91a2a8;margin-top:-8px}
+.map-hover-card .map-hover-hint{font-size:10px;font-weight:400;color:#91a2a8}
+.map-legend{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:9px;color:#87989e}
+.map-legend i{width:16px;height:9px;border-radius:3px;background:hsl(184 64% 82%)}
+.map-legend i:nth-of-type(2){background:hsl(184 64% 66%)}
+.map-legend i:nth-of-type(3){background:hsl(184 64% 49%)}
+.map-legend i:nth-of-type(4){background:hsl(184 64% 30%)}
+.map-legend em{font-style:normal;margin-left:auto;padding-left:13px;position:relative}
+.map-legend em:before{content:'';position:absolute;left:0;top:1px;width:8px;height:8px;border-radius:2px;background:#edf1f4}
+.map-attribution{font-size:9px;color:#a0adb1;margin-top:10px}
+.map-detail-column{min-width:0;display:flex;flex-direction:column;gap:14px}
+.map-selected-card{padding:17px;border-radius:11px;background:linear-gradient(135deg,#123c48,#1b6570);color:white;min-height:150px}
+.map-detail-kicker{display:block;font-size:8px;letter-spacing:1.2px;font-weight:700;color:#71cdbb}
+.map-selected-card h3{font:700 17px Manrope,sans-serif;margin:7px 0 5px}
+.map-selected-card>strong{display:block;font:800 26px Manrope,sans-serif;letter-spacing:-.7px;margin-top:7px}
+.map-selected-card>small{display:block;font-size:9px;color:#b4d0d2;margin-top:3px}
+.map-rank-pill{display:inline-block;margin-top:10px;padding:5px 8px;border:1px solid #ffffff38;border-radius:20px;font-size:9px;color:#d4efeb}
+.map-ranking-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.map-ranking-heading b{display:block;font:700 12px Manrope,sans-serif;color:#34515c;margin-top:5px}
+.map-ranking-heading>span{font-size:9px;color:#9aa9ae}
+.map-ranking-list{display:grid;max-height:350px;overflow:auto;padding-right:3px}
+.map-ranking-row{display:grid;grid-template-columns:23px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 7px;border:0;border-bottom:1px solid #edf1f2;background:transparent;text-align:left;position:relative;border-radius:5px}
+.map-ranking-row:hover,.map-ranking-row.active{background:#f0f8f6}
+.map-ranking-position{font-size:9px;color:#9aabb0;font-variant-numeric:tabular-nums}
+.map-ranking-name{font-size:10px;color:#526b74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-ranking-value{font-size:10px;font-weight:700;color:#31525b;font-variant-numeric:tabular-nums}
+.map-ranking-bar{grid-column:2/4;height:3px;background:#edf2f2;border-radius:4px;overflow:hidden}
+.map-ranking-bar i{display:block;height:100%;background:#36ad98;border-radius:4px}
+.map-no-ranking{font-size:10px;line-height:1.6;color:#9aa8ad;padding:10px 0}
+.map-reset-button{align-self:flex-start;border:0;background:transparent;color:#168f7a;font-size:10px;font-weight:700;padding:3px 0}
+@media(max-width:900px){.interactive-map-layout{grid-template-columns:1fr}.map-detail-column{display:grid;grid-template-columns:1fr 1.2fr;align-items:start}.map-selected-card{grid-row:span 2}.map-ranking-list{max-height:300px}}
+@media(max-width:600px){.map-detail-column{display:flex}.map-legend{gap:5px;font-size:8px}.map-legend i{width:12px}.brazil-interactive-map{max-height:360px}}
