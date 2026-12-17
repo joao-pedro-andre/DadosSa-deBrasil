@@ -46,6 +46,8 @@ function App() {
   const [municipalityCompareMetric, setMunicipalityCompareMetric] = useState<'cases' | 'deaths'>('cases')
   const [municipalityCompareA, setMunicipalityCompareA] = useState('')
   const [municipalityCompareB, setMunicipalityCompareB] = useState('')
+  const [municipalitySearchA, setMunicipalitySearchA] = useState('')
+  const [municipalitySearchB, setMunicipalitySearchB] = useState('')
   const [detailDiseaseId, setDetailDiseaseId] = useState<string | null>(null)
   const [accessibilityOpen, setAccessibilityOpen] = useState(false)
   const [largeText, setLargeText] = useState(false)
@@ -279,6 +281,13 @@ function App() {
     ? municipalityCompareDisease : municipalityComparableDiseases[0]?.id ?? ''
   const municipalityOptions = municipalityAreas.map(area => [area.id, { name: area.name, uf: area.state_uf ?? '', ibge: area.ibge_code }] as [string, { name: string; uf: string; ibge: string }])
     .sort((a,b) => a[1].name.localeCompare(b[1].name, 'pt-BR') || a[1].uf.localeCompare(b[1].uf))
+  const normalizeMunicipalitySearch = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+  const filteredMunicipalityOptionsA = municipalityOptions.filter(([id, info]) =>
+    id === activeMunicipalityA || `${info.name} ${info.uf} ${info.ibge}`.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(normalizeMunicipalitySearch(municipalitySearchA))
+  )
+  const filteredMunicipalityOptionsB = municipalityOptions.filter(([id, info]) => id !== activeMunicipalityA && (
+    id === activeMunicipalityB || `${info.name} ${info.uf} ${info.ibge}`.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(normalizeMunicipalitySearch(municipalitySearchB))
+  ))
   const defaultMunicipalityA = municipalityOptions.find(([id, info]) => info.name.toLocaleLowerCase('pt-BR') === 'salvador' && info.uf === 'BA')?.[0] ?? municipalityOptions[0]?.[0] ?? ''
   const activeMunicipalityA = municipalityOptions.some(([id]) => id === municipalityCompareA) ? municipalityCompareA : defaultMunicipalityA
   const defaultMunicipalityB = municipalityOptions.find(([id]) => id !== activeMunicipalityA)?.[0] ?? ''
@@ -604,8 +613,10 @@ function App() {
             <div className="analysis-controls state-comparison-controls">
               <label>DOENÇA<select value={activeMunicipalityDisease} onChange={e => setMunicipalityCompareDisease(e.target.value)}>{municipalityComparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
               <label>INDICADOR<select value={municipalityCompareMetric} onChange={e => setMunicipalityCompareMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
-              <label>PRIMEIRO MUNICÍPIO<select value={activeMunicipalityA} onChange={e => setMunicipalityCompareA(e.target.value)}>{municipalityOptions.map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
-              <label>SEGUNDO MUNICÍPIO<select value={activeMunicipalityB} onChange={e => setMunicipalityCompareB(e.target.value)}>{municipalityOptions.filter(([id]) => id !== activeMunicipalityA).map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
+              <label>BUSCAR PRIMEIRO MUNICÍPIO<input type="search" value={municipalitySearchA} onChange={e => setMunicipalitySearchA(e.target.value)} placeholder="Digite município, UF ou código IBGE" autoComplete="off"/></label>
+              <label>PRIMEIRO MUNICÍPIO<select value={activeMunicipalityA} onChange={e => setMunicipalityCompareA(e.target.value)}>{filteredMunicipalityOptionsA.map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
+              <label>BUSCAR SEGUNDO MUNICÍPIO<input type="search" value={municipalitySearchB} onChange={e => setMunicipalitySearchB(e.target.value)} placeholder="Digite município, UF ou código IBGE" autoComplete="off"/></label>
+              <label>SEGUNDO MUNICÍPIO<select value={activeMunicipalityB} onChange={e => setMunicipalityCompareB(e.target.value)}>{filteredMunicipalityOptionsB.map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
             </div>
             {municipalityLoading
               ? <EmptyState title="Carregando dados municipais" text="Preparando a lista de municípios ou consultando o histórico dos dois selecionados."/>
