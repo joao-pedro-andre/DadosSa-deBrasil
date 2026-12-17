@@ -80,8 +80,16 @@ def fetch_ibge_municipalities():
     municipalities = []
     code_lookup = {}
     for item in rows:
-        uf = item.get("microrregiao", {}).get("mesorregiao", {}).get("UF", {})
-        uf_sigla = uf.get("sigla")
+        # A API do IBGE pode retornar microrregiao/mesorregiao como null.
+        # Usar a hierarquia atual e manter fallback para a estrutura antiga.
+        regiao_imediata = item.get("regiao-imediata") or {}
+        regiao_intermediaria = regiao_imediata.get("regiao-intermediaria") or {}
+        uf = regiao_intermediaria.get("UF")
+        if not uf:
+            microrregiao = item.get("microrregiao") or {}
+            mesorregiao = microrregiao.get("mesorregiao") or {}
+            uf = mesorregiao.get("UF") or {}
+        uf_sigla = (uf or {}).get("sigla")
         uf_code = UF_CODES.get(uf_sigla)
         if not uf_code:
             continue
