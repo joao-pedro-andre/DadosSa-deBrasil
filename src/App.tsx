@@ -6,6 +6,7 @@ import {
   SlidersHorizontal, Stethoscope, Syringe, TrendingUp
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
 type RecordRow = { id: number; disease_id: string; reference_year: number; metric: string; value: number; data_status: string }
@@ -51,6 +52,14 @@ function App() {
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
     (selectedYear === 'all' || String(row.reference_year) === selectedYear)
   ), [records, selectedDisease, selectedYear])
+
+  const chartData = useMemo(() => {
+    const byYear = new Map<number, number>()
+    filtered.filter(r => r.metric === 'cases').forEach(r => {
+      byYear.set(r.reference_year, (byYear.get(r.reference_year) ?? 0) + Number(r.value))
+    })
+    return Array.from(byYear, ([year, value]) => ({ year, value })).sort((a, b) => a.year - b.year)
+  }, [filtered])
 
   const totalCases = filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
   const totalDeaths = filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
@@ -133,7 +142,7 @@ function App() {
           <section className="content-grid">
             <div className="panel chart-panel">
               <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Visualização anual dos registros selecionados</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
-              {filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
+              {filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), 'Casos prováveis']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
               <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>Fonte: bases oficiais integradas</span></div>
             </div>
             <div className="panel source-panel">
