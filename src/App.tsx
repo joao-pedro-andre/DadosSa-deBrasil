@@ -1,0 +1,174 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
+  ChevronDown, CircleHelp, Database, FileText, Filter, Globe2,
+  HeartPulse, LayoutDashboard, Map, Menu, Search, ShieldCheck,
+  SlidersHorizontal, Stethoscope, Syringe, TrendingUp
+} from 'lucide-react'
+import { supabase, isSupabaseConfigured } from './lib/supabase'
+
+type Disease = { id: string; slug: string; name: string; description: string | null }
+type RecordRow = { id: number; disease_id: string; reference_year: number; metric: string; value: number; data_status: string }
+
+const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
+const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
+
+function App() {
+  const [diseases, setDiseases] = useState<Disease[]>([])
+  const [records, setRecords] = useState<RecordRow[]>([])
+  const [selectedDisease, setSelectedDisease] = useState('all')
+  const [selectedYear, setSelectedYear] = useState('all')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [activeNav, setActiveNav] = useState('Visão geral')
+
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      if (!supabase) {
+        setLoading(false)
+        return
+      }
+      const [diseaseResult, recordResult] = await Promise.all([
+        supabase.from('diseases').select('id, slug, name, description').order('name'),
+        supabase.from('epidemiological_records').select('id, disease_id, reference_year, metric, value, data_status').limit(10000),
+      ])
+      if (!alive) return
+      if (diseaseResult.error || recordResult.error) {
+        setError(diseaseResult.error?.message || recordResult.error?.message || 'Não foi possível carregar os dados.')
+      } else {
+        setDiseases(diseaseResult.data ?? [])
+        setRecords(recordResult.data ?? [])
+      }
+      setLoading(false)
+    }
+    load()
+    return () => { alive = false }
+  }, [])
+
+  const filtered = useMemo(() => records.filter((row) =>
+    (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
+    (selectedYear === 'all' || String(row.reference_year) === selectedYear)
+  ), [records, selectedDisease, selectedYear])
+
+  const totalCases = filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
+  const totalDeaths = filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
+  const lastYear = records.length ? Math.max(...records.map(r => r.reference_year)) : null
+  const diseaseCount = diseases.length
+
+  const navItems = [
+    { label: 'Visão geral', icon: LayoutDashboard },
+    { label: 'Doenças', icon: HeartPulse },
+    { label: 'Mapa epidemiológico', icon: Map },
+    { label: 'Fontes de dados', icon: Database },
+    { label: 'Metodologia', icon: BookOpen },
+  ]
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+        <div className="brand">
+          <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
+          <div><strong>DadosSaúde</strong><span>BRASIL</span></div>
+          <button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">×</button>
+        </div>
+        <div className="workspace-label">PAINEL NACIONAL</div>
+        <nav className="nav-list">
+          {navItems.map(({ label, icon: Icon }) => (
+            <button key={label} className={`nav-item ${activeNav === label ? 'active' : ''}`} onClick={() => { setActiveNav(label); setMobileOpen(false) }}>
+              <Icon size={18} /><span>{label}</span>{label === 'Visão geral' && <i />}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="trust-card"><ShieldCheck size={18} /><div><b>Dados com transparência</b><span>Fontes oficiais e metodologia documentada.</span></div></div>
+          <div className="sidebar-version">DADOSSAÚDE BRASIL <span>v1.0</span></div>
+        </div>
+      </aside>
+
+      {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Fechar menu" />}
+      <main className="main-content">
+        <header className="topbar">
+          <button className="menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu size={21}/></button>
+          <div className="breadcrumb">Painel <span>/</span> <b>{activeNav}</b></div>
+          <div className="topbar-right"><span className="live-dot" /> <span>Brasil</span><div className="avatar">BR</div></div>
+        </header>
+
+        <div className="page-wrap">
+          <section className="welcome-row">
+            <div>
+              <div className="eyebrow"><span /> OBSERVATÓRIO EPIDEMIOLÓGICO</div>
+              <h1>{activeNav === 'Visão geral' ? 'Panorama da saúde no Brasil' : activeNav}</h1>
+              <p>Acompanhe indicadores epidemiológicos e séries históricas em um só lugar.</p>
+            </div>
+            <button className="export-button" onClick={() => {
+              const csv = ['doenca,ano,metrica,valor,status', ...filtered.map(r => {
+                const d = diseases.find(x => x.id === r.disease_id)?.name ?? ''
+                return [d, r.reference_year, r.metric, r.value, r.data_status].join(',')
+              })].join('\n')
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a'); a.href = url; a.download = 'dadossaude-brasil.csv'; a.click(); URL.revokeObjectURL(url)
+            }}><ArrowDownToLine size={16}/> Exportar dados</button>
+          </section>
+
+          <section className="filter-bar">
+            <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
+            <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
+            <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
+          </section>
+
+          {!isSupabaseConfigured && <div className="notice warning"><AlertCircle size={18}/><div><b>Conexão com o banco pendente</b><span>Configure a URL e a chave publishable do Supabase nas variáveis de ambiente para carregar os indicadores.</span></div></div>}
+          {error && <div className="notice warning"><AlertCircle size={18}/><div><b>Falha ao consultar o banco</b><span>{error}</span></div></div>}
+
+          <section className="metric-grid">
+            <MetricCard label="CASOS REGISTRADOS" value={loading ? '—' : totalCases ? totalCases.toLocaleString('pt-BR') : '—'} icon={Activity} tone="blue" foot="Soma dos registros disponíveis" />
+            <MetricCard label="ÓBITOS REGISTRADOS" value={loading ? '—' : totalDeaths ? totalDeaths.toLocaleString('pt-BR') : '—'} icon={HeartPulse} tone="red" foot="Soma dos registros disponíveis" />
+            <MetricCard label="DOENÇAS MONITORADAS" value={loading ? '—' : String(diseaseCount || 9).padStart(2, '0')} icon={Stethoscope} tone="green" foot="Doenças no escopo do observatório" />
+            <MetricCard label="ÚLTIMO ANO DISPONÍVEL" value={loading ? '—' : lastYear ? String(lastYear) : '—'} icon={TrendingUp} tone="purple" foot="Conforme registros importados" />
+          </section>
+
+          <section className="content-grid">
+            <div className="panel chart-panel">
+              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Visualização anual dos registros selecionados</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
+              {filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
+              <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>Fonte: bases oficiais integradas</span></div>
+            </div>
+            <div className="panel source-panel">
+              <div className="panel-heading"><div><span className="panel-kicker">COBERTURA</span><h2>Doenças monitoradas</h2><p>Escopo inicial do projeto</p></div></div>
+              <div className="disease-list">
+                {(diseases.length ? diseases : [
+                  {id:'d1',name:'Dengue'},{id:'d2',name:'Chikungunya'},{id:'d3',name:'Zika'},{id:'d4',name:'Influenza'},{id:'d5',name:'Febre amarela'},{id:'d6',name:'COVID-19'},{id:'d7',name:'Tuberculose'},{id:'d8',name:'Hanseníase'},{id:'d9',name:'Malária'}
+                ]).map((d, i) => {
+                  const Icon = diseaseIcons[i % diseaseIcons.length]
+                  const count = records.filter(r => r.disease_id === d.id).length
+                  return <button className="disease-row" key={d.id} onClick={() => setSelectedDisease(diseases.some(x => x.id === d.id) ? d.id : 'all')}><span className="disease-icon"><Icon size={16}/></span><span>{d.name}</span><small>{count ? `${count} registros` : 'Aguardando dados'}</small></button>
+                })}
+              </div>
+              <button className="text-link" onClick={() => setActiveNav('Doenças')}>Ver catálogo completo <span>→</span></button>
+            </div>
+          </section>
+
+          <section className="bottom-grid">
+            <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Explore os indicadores por estado e município quando a base geográfica estiver integrada.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
+            <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
+          </section>
+
+          <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function MetricCard({ label, value, icon: Icon, tone, foot }: { label: string; value: string; icon: typeof Activity; tone: string; foot: string }) {
+  return <div className="metric-card"><div className="metric-top"><span>{label}</span><div className={`metric-icon ${tone}`}><Icon size={18}/></div></div><strong>{value}</strong><small>{foot}</small></div>
+}
+
+function EmptyState({ title, text }: { title: string; text: string }) {
+  return <div className="empty-state"><div className="empty-icon"><BarChart3 size={24}/></div><b>{title}</b><p>{text}</p></div>
+}
+
+export default App
