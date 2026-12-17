@@ -37,6 +37,10 @@ function App() {
   const [stateCompareMetric, setStateCompareMetric] = useState<'cases' | 'deaths'>('cases')
   const [stateCompareA, setStateCompareA] = useState('BA')
   const [stateCompareB, setStateCompareB] = useState('SP')
+  const [municipalityCompareDisease, setMunicipalityCompareDisease] = useState('')
+  const [municipalityCompareMetric, setMunicipalityCompareMetric] = useState<'cases' | 'deaths'>('cases')
+  const [municipalityCompareA, setMunicipalityCompareA] = useState('')
+  const [municipalityCompareB, setMunicipalityCompareB] = useState('')
   const [detailDiseaseId, setDetailDiseaseId] = useState<string | null>(null)
   const [accessibilityOpen, setAccessibilityOpen] = useState(false)
   const [largeText, setLargeText] = useState(false)
@@ -94,7 +98,7 @@ function App() {
         const { data, error: pageError } = await client
           .from('epidemiological_records')
           .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas!inner(ibge_code, name, state_uf, area_type)')
-          .or('area_type.eq.country,area_type.eq.state', { foreignTable: 'geographic_areas' })
+          .or('area_type.eq.country,area_type.eq.state,area_type.eq.municipality', { foreignTable: 'geographic_areas' })
           .gt('id', lastId)
           .order('id')
           .limit(pageSize)
@@ -221,6 +225,41 @@ function App() {
     year,
     stateA: stateRowsA.find(r => r.reference_year === year)?.value ?? null,
     stateB: stateRowsB.find(r => r.reference_year === year)?.value ?? null,
+  }))
+
+  // Comparação municipal: lista e séries vêm exclusivamente dos registros municipais do Supabase.
+  const municipalityComparableDiseases = diseases.filter(d => records.some(r =>
+    r.disease_id === d.id && r.metric === municipalityCompareMetric && getArea(r)?.area_type === 'municipality'
+  ))
+  const activeMunicipalityDisease = municipalityComparableDiseases.some(d => d.id === municipalityCompareDisease)
+    ? municipalityCompareDisease : municipalityComparableDiseases[0]?.id ?? ''
+  const availableMunicipalityRows = records.filter(r =>
+    r.disease_id === activeMunicipalityDisease && r.metric === municipalityCompareMetric &&
+    getArea(r)?.area_type === 'municipality' &&
+    (selectedYear === 'all' || String(r.reference_year) === selectedYear)
+  )
+  const municipalityOptions = Array.from(new Map<string, { name: string; uf: string }>(availableMunicipalityRows.map(r => {
+    const area = getArea(r)!
+    return [area.ibge_code, { name: area.name, uf: area.state_uf ?? '' }] as [string, { name: string; uf: string }]
+  })).entries()).sort((a,b) => a[1].name.localeCompare(b[1].name, 'pt-BR') || a[1].uf.localeCompare(b[1].uf))
+  const defaultMunicipalityA = municipalityOptions.find(([code, info]) => info.name.toLocaleLowerCase('pt-BR') === 'salvador' && info.uf === 'BA')?.[0] ?? municipalityOptions[0]?.[0] ?? ''
+  const activeMunicipalityA = municipalityOptions.some(([code]) => code === municipalityCompareA) ? municipalityCompareA : defaultMunicipalityA
+  const defaultMunicipalityB = municipalityOptions.find(([code]) => code !== activeMunicipalityA)?.[0] ?? ''
+  const activeMunicipalityB = municipalityOptions.some(([code]) => code === municipalityCompareB && code !== activeMunicipalityA)
+    ? municipalityCompareB : defaultMunicipalityB
+  const municipalityInfoA = municipalityOptions.find(([code]) => code === activeMunicipalityA)?.[1]
+  const municipalityInfoB = municipalityOptions.find(([code]) => code === activeMunicipalityB)?.[1]
+  const municipalityNameA = municipalityInfoA ? `${municipalityInfoA.name} (${municipalityInfoA.uf})` : 'Município A'
+  const municipalityNameB = municipalityInfoB ? `${municipalityInfoB.name} (${municipalityInfoB.uf})` : 'Município B'
+  const municipalityRowsA = availableMunicipalityRows.filter(r => getArea(r)?.ibge_code === activeMunicipalityA)
+  const municipalityRowsB = availableMunicipalityRows.filter(r => getArea(r)?.ibge_code === activeMunicipalityB)
+  const municipalityLatestA = [...municipalityRowsA].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const municipalityLatestB = [...municipalityRowsB].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const municipalityComparisonYears = Array.from(new Set([...municipalityRowsA, ...municipalityRowsB].map(r => r.reference_year))).sort((a,b) => a-b)
+  const municipalityComparisonChartData = municipalityComparisonYears.map(year => ({
+    year,
+    municipalityA: municipalityRowsA.find(r => r.reference_year === year)?.value ?? null,
+    municipalityB: municipalityRowsB.find(r => r.reference_year === year)?.value ?? null,
   }))
 
   const ufRegion: Record<string,string> = {
@@ -488,6 +527,26 @@ function App() {
                 </div>
                 {stateComparisonChartData.length ? <div className="comparison-chart-shell"><div className="comparison-chart-heading"><div><span className="panel-kicker">COMPARAÇÃO ENTRE ESTADOS</span><h3>Como os registros evoluíram?</h3><p>Valores anuais absolutos · passe o cursor sobre o gráfico para consultar os números.</p></div><span className="chart-period-pill">{stateComparisonChartData[0]?.year}–{stateComparisonChartData[stateComparisonChartData.length-1]?.year}</span></div><div className="analysis-chart chart-visual comparison-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={stateComparisonChartData} margin={{top:18,right:22,left:8,bottom:8}}><CartesianGrid stroke="#29445c" strokeDasharray="3 6" vertical={false}/><XAxis dataKey="year" tick={{fill:'#a3b8cc',fontSize:11}} tickLine={false} axisLine={{stroke:'#3a5871'}} tickMargin={12} minTickGap={22} interval="preserveStartEnd"/><YAxis tickFormatter={value => new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(Number(value))} tick={{fill:'#a3b8cc',fontSize:11}} tickLine={false} axisLine={false} width={66} tickMargin={10} domain={[0,'auto']} allowDecimals={false}/><Tooltip content={<ChartTooltip/>} cursor={{stroke:'#9bb4ca',strokeDasharray:'4 4',strokeWidth:1}}/><Legend verticalAlign="bottom" align="center" iconType="circle" iconSize={8} wrapperStyle={{fontSize:'11px',paddingTop:'12px',color:'#c4d4e3'}}/><Line connectNulls={false} type="monotone" dataKey="stateA" name={stateNameA} stroke="#43d5c4" strokeWidth={3.5} dot={stateComparisonChartData.length <= 10 ? {r:3,fill:'#43d5c4',strokeWidth:0} : false} activeDot={{r:7,fill:'#43d5c4',stroke:'#10263b',strokeWidth:3}} isAnimationActive animationDuration={850} animationEasing="ease-out"/><Line connectNulls={false} type="monotone" dataKey="stateB" name={stateNameB} stroke="#7aa9ff" strokeWidth={3.5} strokeDasharray="8 5" dot={stateComparisonChartData.length <= 10 ? {r:3,fill:'#7aa9ff',strokeWidth:0} : false} activeDot={{r:7,fill:'#7aa9ff',stroke:'#10263b',strokeWidth:3}} isAnimationActive animationDuration={1000} animationEasing="ease-out"/></LineChart></ResponsiveContainer></div></div> : <EmptyState title="Sem dados para comparar" text="Não há registros dos estados selecionados no período escolhido."/>}
                 <p className="analysis-disclaimer">A comparação utiliza os valores registrados para cada estado na mesma doença e no mesmo indicador. Os totais são contagens absolutas, não taxas ajustadas pela população. Anos sem registro não são tratados como zero. Os filtros de ano do painel também se aplicam a esta análise.</p>
+              </>}
+          </section>}
+
+          {activeNav === 'Comparações' && <section className="panel analysis-panel state-comparison-panel municipality-comparison-panel">
+            <div className="panel-heading"><div><span className="panel-kicker">ANÁLISE MUNICIPAL COMPARATIVA</span><h2>Compare dois municípios</h2><p>Escolha uma doença e compare os registros de dois municípios usando a mesma série histórica do Supabase.</p></div></div>
+            <div className="analysis-controls state-comparison-controls">
+              <label>DOENÇA<select value={activeMunicipalityDisease} onChange={e => setMunicipalityCompareDisease(e.target.value)}>{municipalityComparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+              <label>INDICADOR<select value={municipalityCompareMetric} onChange={e => setMunicipalityCompareMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
+              <label>PRIMEIRO MUNICÍPIO<select value={activeMunicipalityA} onChange={e => setMunicipalityCompareA(e.target.value)}>{municipalityOptions.map(([code,info]) => <option key={code} value={code}>{info.name} ({info.uf})</option>)}</select></label>
+              <label>SEGUNDO MUNICÍPIO<select value={activeMunicipalityB} onChange={e => setMunicipalityCompareB(e.target.value)}>{municipalityOptions.filter(([code]) => code !== activeMunicipalityA).map(([code,info]) => <option key={code} value={code}>{info.name} ({info.uf})</option>)}</select></label>
+            </div>
+            {!activeMunicipalityDisease || municipalityOptions.length < 2 || !activeMunicipalityA || !activeMunicipalityB
+              ? <EmptyState title="Comparação municipal indisponível" text="Não há registros de pelo menos dois municípios para a doença, o indicador e o período selecionados no Supabase."/>
+              : <>
+                <div className="comparison-kpis">
+                  <div className="comparison-kpi"><span>{municipalityNameA}</span><strong>{municipalityLatestA ? Number(municipalityLatestA.value).toLocaleString('pt-BR') : '—'}</strong><small>{municipalityLatestA ? `Último ano disponível: ${municipalityLatestA.reference_year}` : 'Sem registros no período selecionado'}</small></div>
+                  <div className="comparison-kpi"><span>{municipalityNameB}</span><strong>{municipalityLatestB ? Number(municipalityLatestB.value).toLocaleString('pt-BR') : '—'}</strong><small>{municipalityLatestB ? `Último ano disponível: ${municipalityLatestB.reference_year}` : 'Sem registros no período selecionado'}</small></div>
+                </div>
+                {municipalityComparisonChartData.length ? <div className="comparison-chart-shell"><div className="comparison-chart-heading"><div><span className="panel-kicker">COMPARAÇÃO ENTRE MUNICÍPIOS</span><h3>Evolução anual dos registros</h3><p>Os dois municípios usam o mesmo indicador; anos sem registro permanecem sem valor.</p></div><span className="chart-period-pill">{municipalityComparisonChartData[0]?.year}–{municipalityComparisonChartData[municipalityComparisonChartData.length-1]?.year}</span></div><div className="analysis-chart chart-visual comparison-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={municipalityComparisonChartData} margin={{top:18,right:22,left:8,bottom:8}}><CartesianGrid stroke="#29445c" strokeDasharray="3 6" vertical={false}/><XAxis dataKey="year" tick={{fill:'#a3b8cc',fontSize:11}} tickLine={false} axisLine={{stroke:'#3a5871'}} tickMargin={12} minTickGap={22} interval="preserveStartEnd"/><YAxis tickFormatter={value => new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(Number(value))} tick={{fill:'#a3b8cc',fontSize:11}} tickLine={false} axisLine={false} width={66} tickMargin={10} domain={[0,'auto']} allowDecimals={false}/><Tooltip content={<ChartTooltip/>} cursor={{stroke:'#9bb4ca',strokeDasharray:'4 4',strokeWidth:1}}/><Legend verticalAlign="bottom" align="center" iconType="circle" iconSize={8} wrapperStyle={{fontSize:'11px',paddingTop:'12px',color:'#c4d4e3'}}/><Line connectNulls={false} type="monotone" dataKey="municipalityA" name={municipalityNameA} stroke="#43d5c4" strokeWidth={3.5} dot={municipalityComparisonChartData.length <= 10 ? {r:3,fill:'#43d5c4',strokeWidth:0} : false} activeDot={{r:7,fill:'#43d5c4',stroke:'#10263b',strokeWidth:3}} isAnimationActive animationDuration={850} animationEasing="ease-out"/><Line connectNulls={false} type="monotone" dataKey="municipalityB" name={municipalityNameB} stroke="#7aa9ff" strokeWidth={3.5} strokeDasharray="8 5" dot={municipalityComparisonChartData.length <= 10 ? {r:3,fill:'#7aa9ff',strokeWidth:0} : false} activeDot={{r:7,fill:'#7aa9ff',stroke:'#10263b',strokeWidth:3}} isAnimationActive animationDuration={1000} animationEasing="ease-out"/></LineChart></ResponsiveContainer></div></div> : <EmptyState title="Sem dados para comparar" text="Não há registros dos municípios selecionados no período escolhido."/>}
+                <p className="analysis-disclaimer">A comparação utiliza contagens absolutas publicadas para cada município, não taxas ajustadas pela população. A cobertura municipal varia conforme doença, indicador e ano; ausência de registro não significa zero casos. O filtro de ano do painel também se aplica a esta análise.</p>
               </>}
           </section>}
 
