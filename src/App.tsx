@@ -10,7 +10,7 @@ import brazil from '@svg-maps/brazil'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
-type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; reference_period: string | null; metric: string; value: number; data_status: string; updated_at_source: string | null; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string }[] | null }
+type GeographicArea = { ibge_code: string; name: string; state_uf: string | null; area_type: string }; type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; reference_period: string | null; metric: string; value: number; data_status: string; updated_at_source: string | null; geographic_areas: GeographicArea | GeographicArea[] | null }; const getArea = (row: RecordRow) => Array.isArray(row.geographic_areas) ? row.geographic_areas[0] : row.geographic_areas
 
 const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
 const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
@@ -58,7 +58,7 @@ function App() {
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
     (selectedYear === 'all' || String(row.reference_year) === selectedYear) &&
-    (row.geographic_areas?.[0]?.ibge_code === selectedArea)
+    (getArea(row)?.ibge_code === selectedArea)
   ), [records, selectedDisease, selectedYear, selectedArea])
 
   const chartData = useMemo(() => {
@@ -79,11 +79,11 @@ function App() {
   const diseaseCount = diseases.length
   const selectedDiseaseInfo = diseases.find(d => d.id === selectedDisease)
   const casesLabel = selectedDiseaseInfo?.slug === 'hanseniase' ? 'Casos novos' : ['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Hospitalizações por SRAG' : ['dengue', 'chikungunya', 'zika'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Casos prováveis' : 'Casos / registros'
-  const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : records.find(r => r.geographic_areas?.[0]?.ibge_code === selectedArea)?.geographic_areas?.[0]?.name ?? 'Unidade federativa'
-  const mapCandidates = selectedDisease === 'all' ? [] : records.filter(r => r.disease_id === selectedDisease && r.metric === selectedMetric && r.geographic_areas?.[0]?.area_type === 'state' && (selectedYear === 'all' || String(r.reference_year) === selectedYear))
+  const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : (() => { const match = records.find(r => getArea(r)?.ibge_code === selectedArea); return match ? getArea(match)?.name : undefined })() ?? 'Unidade federativa'
+  const mapCandidates = selectedDisease === 'all' ? [] : records.filter(r => r.disease_id === selectedDisease && r.metric === selectedMetric && getArea(r)?.area_type === 'state' && (selectedYear === 'all' || String(r.reference_year) === selectedYear))
   const mapYear = selectedYear === 'all' ? (mapCandidates.length ? Math.max(...mapCandidates.map(r => r.reference_year)) : null) : Number(selectedYear)
   const mapRows = mapYear === null ? [] : mapCandidates.filter(r => r.reference_year === mapYear)
-  const mapValueByUf = new Map(mapRows.map(r => [r.geographic_areas?.[0]?.state_uf ?? '', Number(r.value)]))
+  const mapValueByUf = new Map(mapRows.map(r => [getArea(r)?.state_uf ?? '', Number(r.value)]))
   const mapMax = Math.max(1, ...Array.from(mapValueByUf.values()))
 
   const navItems = [
@@ -145,7 +145,7 @@ function App() {
           <section className="filter-bar">
             <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
             <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
-            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.[0]?.ibge_code, r.geographic_areas?.[0]?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [getArea(r)?.ibge_code, getArea(r)?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
             <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
             <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
           </section>
@@ -198,8 +198,8 @@ function App() {
               </div>
               <div>
                 <div style={{fontSize:12,color:'#64748b',marginBottom:12}}>Selecione um estado no mapa para aplicar o filtro.</div>
-                {[...mapRows].sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,8).map((r,i) => <button key={r.id} onClick={() => setSelectedArea(r.geographic_areas?.[0]?.ibge_code ?? 'BR')} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'9px 0',border:0,borderBottom:'1px solid #edf1f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
-                  <span style={{fontSize:11,color:'#94a3b8',width:18}}>{i+1}.</span><span style={{flex:1,fontSize:13,color:'#334155'}}>{r.geographic_areas?.[0]?.name}</span><b style={{fontSize:13,color:'#173f43',fontVariantNumeric:'tabular-nums'}}>{Number(r.value).toLocaleString('pt-BR')}</b>
+                {[...mapRows].sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,8).map((r,i) => <button key={r.id} onClick={() => setSelectedArea(getArea(r)?.ibge_code ?? 'BR')} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'9px 0',border:0,borderBottom:'1px solid #edf1f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
+                  <span style={{fontSize:11,color:'#94a3b8',width:18}}>{i+1}.</span><span style={{flex:1,fontSize:13,color:'#334155'}}>{getArea(r)?.name}</span><b style={{fontSize:13,color:'#173f43',fontVariantNumeric:'tabular-nums'}}>{Number(r.value).toLocaleString('pt-BR')}</b>
                 </button>)}
                 <div style={{display:'flex',alignItems:'center',gap:8,marginTop:16,fontSize:11,color:'#64748b'}}><span style={{width:13,height:13,borderRadius:3,background:'#edf1f4',border:'1px solid #dce4e8'}}/> Sem dado disponível</div><p style={{fontSize:10,color:'#94a3b8',marginTop:14}}>Geometria: @svg-maps/brazil, baseada em MapSVG — CC BY 4.0.</p>
               </div>
