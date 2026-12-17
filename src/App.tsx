@@ -19,6 +19,7 @@ function App() {
   const [records, setRecords] = useState<RecordRow[]>([])
   const [selectedDisease, setSelectedDisease] = useState('all')
   const [selectedYear, setSelectedYear] = useState('all')
+  const [selectedMetric, setSelectedMetric] = useState<'cases' | 'deaths'>('cases')
   const [selectedArea, setSelectedArea] = useState('BR')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -59,16 +60,16 @@ function App() {
 
   const chartData = useMemo(() => {
     const byYear = new Map<number, number>()
-    filtered.filter(r => r.metric === 'cases').forEach(r => {
+    filtered.filter(r => r.metric === selectedMetric).forEach(r => {
       byYear.set(r.reference_year, (byYear.get(r.reference_year) ?? 0) + Number(r.value))
     })
     return Array.from(byYear, ([year, value]) => ({ year, value })).sort((a, b) => a.year - b.year)
-  }, [filtered])
+  }, [filtered, selectedMetric])
 
   const totalCases = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
   const totalDeaths = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
   const lastYear = filtered.length ? Math.max(...filtered.map(r => r.reference_year)) : null
-  const latestRecord = filtered.filter(r => r.metric === 'cases').sort((a, b) => b.reference_year - a.reference_year)[0]
+  const latestRecord = filtered.filter(r => r.metric === selectedMetric).sort((a, b) => b.reference_year - a.reference_year)[0]
   const latestStatus = latestRecord?.data_status === 'preliminary' ? `Preliminar${latestRecord.reference_period ? ` — ${latestRecord.reference_period}` : ''}` : latestRecord?.updated_at_source ? `Fonte atualizada em ${new Date(`${latestRecord.updated_at_source}T00:00:00`).toLocaleDateString('pt-BR')}` : 'Conforme publicação oficial'
   const diseaseCount = diseases.length
   const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : records.find(r => r.geographic_areas?.[0]?.ibge_code === selectedArea)?.geographic_areas?.[0]?.name ?? 'Unidade federativa'
@@ -149,9 +150,9 @@ function App() {
 
           <section className="content-grid">
             <div className="panel chart-panel">
-              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Casos prováveis por ano — {selectedAreaName}</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
-              {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="Os indicadores de doenças diferentes não são somados, pois podem ter definições e critérios distintos."/> : filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), 'Casos prováveis']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
-              <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>{latestStatus}</span><span>Fonte: Ministério da Saúde / SINAN</span></div>
+              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>{selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'} por ano — {selectedAreaName}</p></div><div style={{display:'flex',alignItems:'center',gap:10}}><select aria-label="Métrica do gráfico" value={selectedMetric} onChange={e => setSelectedMetric(e.target.value as 'cases' | 'deaths')} style={{border:'1px solid #dce5eb',borderRadius:9,padding:'9px 11px',background:'#fff',color:'#334155',fontSize:12}}><option value="cases">Casos prováveis</option><option value="deaths">Óbitos confirmados</option></select><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div></div>
+              {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="Os indicadores de doenças diferentes não são somados, pois podem ter definições e critérios distintos."/> : filtered.filter(r => r.metric === selectedMetric).length === 0 ? <EmptyState title="Ainda não há esta métrica" text="Não há uma série oficial importada para esta doença, localidade e métrica selecionadas."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
+              <div className="chart-foot"><span><i className="legend-dot"/> {selectedMetric === 'cases' ? 'Casos prováveis' : 'Óbitos confirmados'}</span><span>{latestStatus}</span><span>Fonte: Ministério da Saúde / SINAN</span></div>
             </div>
             <div className="panel source-panel">
               <div className="panel-heading"><div><span className="panel-kicker">COBERTURA</span><h2>Doenças monitoradas</h2><p>Escopo inicial do projeto</p></div></div>
