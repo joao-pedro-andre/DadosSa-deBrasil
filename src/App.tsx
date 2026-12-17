@@ -613,9 +613,9 @@ function App() {
             <div className="analysis-controls state-comparison-controls">
               <label>DOENÇA<select value={activeMunicipalityDisease} onChange={e => setMunicipalityCompareDisease(e.target.value)}>{municipalityComparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
               <label>INDICADOR<select value={municipalityCompareMetric} onChange={e => setMunicipalityCompareMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
-              <label>BUSCAR PRIMEIRO MUNICÍPIO<input type="search" value={municipalitySearchA} onChange={e => setMunicipalitySearchA(e.target.value)} placeholder="Digite município, UF ou código IBGE" autoComplete="off"/></label>
+              <label className="municipality-search-field">BUSCAR PRIMEIRO MUNICÍPIO<div className="municipality-search-box"><Search size={16} aria-hidden="true"/><input type="search" value={municipalitySearchA} onChange={e => setMunicipalitySearchA(e.target.value)} placeholder="Município, UF ou código IBGE" autoComplete="off"/></div></label>
               <label>PRIMEIRO MUNICÍPIO<select value={activeMunicipalityA} onChange={e => setMunicipalityCompareA(e.target.value)}>{filteredMunicipalityOptionsA.map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
-              <label>BUSCAR SEGUNDO MUNICÍPIO<input type="search" value={municipalitySearchB} onChange={e => setMunicipalitySearchB(e.target.value)} placeholder="Digite município, UF ou código IBGE" autoComplete="off"/></label>
+              <label className="municipality-search-field">BUSCAR SEGUNDO MUNICÍPIO<div className="municipality-search-box"><Search size={16} aria-hidden="true"/><input type="search" value={municipalitySearchB} onChange={e => setMunicipalitySearchB(e.target.value)} placeholder="Município, UF ou código IBGE" autoComplete="off"/></div></label>
               <label>SEGUNDO MUNICÍPIO<select value={activeMunicipalityB} onChange={e => setMunicipalityCompareB(e.target.value)}>{filteredMunicipalityOptionsB.map(([id,info]) => <option key={id} value={id}>{info.name} ({info.uf})</option>)}</select></label>
             </div>
             {municipalityLoading
