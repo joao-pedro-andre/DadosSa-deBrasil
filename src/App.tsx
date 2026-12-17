@@ -203,9 +203,9 @@ function App() {
     getArea(r)?.area_type === 'state' &&
     (selectedYear === 'all' || String(r.reference_year) === selectedYear)
   )
-  const stateOptions = Array.from(new Map(availableStateRows.map(r => {
+  const stateOptions = Array.from(new Map<string, string>(availableStateRows.map(r => {
     const area = getArea(r)
-    return [area?.state_uf ?? '', area?.name ?? '']
+    return [area?.state_uf ?? '', area?.name ?? ''] as [string, string]
   })).entries()).filter(([uf, name]) => uf && name).sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))
   const activeStateA = stateOptions.some(([uf]) => uf === stateCompareA) ? stateCompareA : stateOptions[0]?.[0] ?? ''
   const activeStateB = stateOptions.some(([uf]) => uf === stateCompareB && uf !== activeStateA)
