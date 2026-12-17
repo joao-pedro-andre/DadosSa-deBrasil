@@ -38,19 +38,19 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 |---|---:|---|---|
 | Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis por Brasil e UFs; óbitos confirmados apenas no Brasil até validação da série estadual. 2026 até SE43, preliminar |
 | Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
-| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |
+| Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |\n| Hanseníase | 2015–2024 | Brasil | Casos novos por ano de diagnóstico; série consolidada nacional, sem detalhamento estadual nesta importação |
 
 ### Fontes oficiais
 
 - Dengue: [Ministério da Saúde — série histórica de casos prováveis (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/casos-provaveis-dengue-2000-2026.pdf/@@download/file) e [óbitos confirmados (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/serie-historica-de-obitos-confirmados-de-dengue-2000-2026/@@download/file)
 - Chikungunya: [Ministério da Saúde — série histórica de casos prováveis (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-provaveis-de-chikungunya-2014-2026/@@download/file) e [óbitos confirmados (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-de-obitos-confirmados-de-chikungunya-2014-2026/@@download/file)
-- Zika: [Ministério da Saúde — série histórica de casos prováveis (2015–2023)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/z/zika-virus/situacao-epidemiologica/serie-historica-casos-provaveis-de-zika-2015-2023/@@download/file)
+- Zika: [Ministério da Saúde — série histórica de casos prováveis (2015–2023)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/z/zika-virus/situacao-epidemiologica/serie-historica-casos-provaveis-de-zika-2015-2023/@@download/file)\n- Hanseníase: [Ministério da Saúde — Boletim Epidemiológico Especial, janeiro de 2026](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/boletins/epidemiologicos/especiais/2026/boletim-epidemiologico-de-hanseniase-numero-especial-jan-2026.pdf), Figura 1 (casos novos, 2015–2024).
 
 **Limitações conhecidas:** a série de Zika localizada termina em 2023. Na série de dengue, a soma das UFs da Região Norte em 2020 diverge do subtotal regional publicado no mesmo arquivo; os valores individuais por UF foram preservados e essa divergência está registrada na metodologia da fonte no banco. Não se deve recalcular o subtotal regional desse ano até esclarecimento oficial. Na série de óbitos de chikungunya, a soma das UFs do Sudeste em 2026 (3) diverge do subtotal regional publicado (9); a diferença foi mantida sem redistribuição.
 
 ### Mapa
 
-A geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
+A série de hanseníase foi importada apenas para Brasil (2015–2024), com 10 totais anuais de casos novos, somando 238.204 no período. Não deve ser interpretada como total de notificações nem como série estadual.\n\nA geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob CC BY 4.0; a atribuição também aparece na interface.
 
 ## Doenças previstas
 
