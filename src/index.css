@@ -591,3 +591,45 @@ select{color-scheme:dark}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Tema claro opcional */
+.accessibility-light-mode{background:#f3f6f8!important;color:#243746!important;color-scheme:light}
+.accessibility-light-mode .sidebar{background:#e7eef2!important;color:#304b5b!important;border-right:1px solid #ccd9df}
+.accessibility-light-mode .brand strong{color:#173746!important}
+.accessibility-light-mode .brand span,.accessibility-light-mode .workspace-label,.accessibility-light-mode .sidebar-version{color:#607d8b!important}
+.accessibility-light-mode .nav-item{color:#385767!important}
+.accessibility-light-mode .nav-item:hover{background:#d6e3e8!important;color:#153b4c!important}
+.accessibility-light-mode .nav-item.active{background:#c9e5df!important;color:#075d55!important}
+.accessibility-light-mode .trust-card{background:#d7e9e7!important;border-color:#b6d2cf!important}
+.accessibility-light-mode .trust-card b{color:#174b4c!important}
+.accessibility-light-mode .trust-card span{color:#426b6d!important}
+.accessibility-light-mode .main-content{background:#f3f6f8!important}
+.accessibility-light-mode .topbar,.accessibility-light-mode .panel,.accessibility-light-mode .metric-card,.accessibility-light-mode .filter-bar,.accessibility-light-mode .export-button{background:#fff!important;border-color:#d8e1e6!important;color:#263f4c!important}
+.accessibility-light-mode h1,.accessibility-light-mode h2,.accessibility-light-mode h3,.accessibility-light-mode .breadcrumb b{color:#183542!important}
+.accessibility-light-mode p,.accessibility-light-mode .welcome-row p,.accessibility-light-mode .breadcrumb,.accessibility-light-mode .topbar-right,.accessibility-light-mode .metric-card p,.accessibility-light-mode .chart-foot,.accessibility-light-mode footer{color:#526b78!important}
+.accessibility-light-mode .filter-bar label,.accessibility-light-mode .filter-heading{color:#526b78!important}
+.accessibility-light-mode .filter-bar select{background:#edf2f4!important;color:#243f4c!important}
+.accessibility-light-mode .metric-card strong,.accessibility-light-mode .metric-card .metric-value{color:#173b4b!important}
+.accessibility-light-mode .chart-panel,.accessibility-light-mode .chart-container,.accessibility-light-mode .analysis-panel{background:#fff!important;color:#263f4c!important}
+.accessibility-light-mode .chart-tooltip{background:rgba(255,255,255,.98)!important;border-color:#cbd9df!important;color:#243f4c!important;box-shadow:0 10px 28px #1d39421f}
+.accessibility-light-mode .chart-tooltip-year,.accessibility-light-mode .chart-tooltip-row span{color:#526b78!important}
+.accessibility-light-mode .chart-tooltip-row strong{color:#173b4b!important}
+.accessibility-light-mode .disease-detail-stats>div,.accessibility-light-mode .disease-state-grid>div{background:#fff!important;border-color:#d7e1e6!important}
+.accessibility-light-mode .disease-detail-stats span,.accessibility-light-mode .disease-state-grid span{color:#607985!important}
+.accessibility-light-mode .disease-detail-stats strong,.accessibility-light-mode .disease-state-grid strong{color:#173b4b!important}
+.accessibility-light-mode .accessibility-panel{background:#fff!important;border-color:#cbd9df!important;color:#243f4c!important}
+.accessibility-light-mode .accessibility-panel-heading h2{color:#173b4b!important}
+.accessibility-light-mode .accessibility-description,.accessibility-light-mode .accessibility-help{color:#526b78!important}
+.accessibility-light-mode .accessibility-options button{background:#f1f5f7!important;border-color:#d5e0e5!important;color:#243f4c!important}
+.accessibility-light-mode .accessibility-options button[aria-pressed="true"]{background:#e0f3ef!important;border-color:#46a99a!important}
+.accessibility-light-mode .accessibility-options small{color:#607985!important}
+.accessibility-light-mode .accessibility-options i,.accessibility-light-mode .accessibility-reset{color:#087f78!important}
+.accessibility-light-mode .accessibility-close{background:#edf2f4!important;border-color:#d5e0e5!important;color:#243f4c!important}
+.accessibility-light-mode .accessibility-help{border-color:#dce5e9!important}
+.accessibility-light-mode .notice.warning{background:#fff8e9!important;color:#805714!important}
+.accessibility-light-mode .notice.warning span{color:#8d7448!important}
+.accessibility-light-mode :where(input,select,textarea){color:#243f4c}
+.accessibility-light-mode .recharts-cartesian-axis-tick-value{fill:#526b78}
+.accessibility-light-mode .recharts-cartesian-grid line{stroke:#dce5e9}
+.accessibility-light-mode .recharts-text{fill:#526b78}
