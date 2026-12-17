@@ -445,3 +445,12 @@ select{color-scheme:dark}
 .municipal-disclaimer{margin-top:13px!important;padding-top:12px;border-top:1px solid #28425a;font-size:9px!important}
 @media(max-width:850px){.municipal-layout{grid-template-columns:1fr}.municipal-detail{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}.municipal-detail .municipal-disclaimer{grid-column:1/-1}}
 @media(max-width:650px){.municipal-controls{grid-template-columns:1fr}.municipal-detail{display:block}.municipal-map-wrap{padding:7px}.municipal-svg{max-height:440px}}
+
+
+.municipal-map-legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 4px 2px;color:#91a9c0;font-size:9px}
+.municipal-map-legend span{display:flex;align-items:center;gap:6px}
+.municipal-map-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid #6d9aaf;background:#173e55}
+.municipal-map-legend .map-no-data{opacity:.35}
+.municipal-map-legend .map-with-data{background:#27a99e}
+.municipal-map-legend .map-high-data{background:#8af0d9}
+.municipal-shape.has-data{stroke:#8bd9ce}
