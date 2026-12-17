@@ -473,3 +473,33 @@ select{color-scheme:dark}
 .bottom-card{width:100%;text-align:left;color:inherit;cursor:pointer}
 .bottom-card:hover{border-color:#3b9b9b}
 @media(max-width:760px){.source-methodology-list{grid-template-columns:1fr}.source-methodology-card dl>div{grid-template-columns:1fr;gap:4px}}
+
+
+/* Panorama consolidado */
+.panorama-panel{margin:0 0 17px;padding:22px}
+.panorama-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:18px 0}
+.panorama-summary>div{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid #294760;border-radius:10px;background:linear-gradient(145deg,#132d44,#102238)}
+.panorama-summary strong{font:800 23px Manrope,sans-serif;color:#70e4d7}
+.panorama-summary span{font-size:9px;color:#91abc4}
+.panorama-heading-row{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px}
+.panorama-heading-row>div{display:flex;flex-direction:column;gap:4px}
+.panorama-heading-row b{font:700 12px Manrope,sans-serif;color:#e2effb}
+.panorama-heading-row span{font-size:9px;color:#829bb5}
+.panorama-ranking{display:grid;gap:13px}
+.panorama-row{display:grid;gap:7px}
+.panorama-row-top{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:9px;align-items:center}
+.panorama-rank{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#17364d;color:#74dcd0;font-size:9px;font-weight:700}
+.panorama-row-top b{min-width:0;color:#d7e7f6;font-size:10px}
+.panorama-row-top small{color:#829bb5;font-size:8px;white-space:nowrap}
+.panorama-row-top strong{color:#f0f7ff;font-size:11px;font-variant-numeric:tabular-nums}
+.panorama-track{height:7px;margin-left:29px;border-radius:10px;background:#1b344b;overflow:hidden}
+.panorama-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#168e9e,#4be0c7);box-shadow:0 0 10px #35d5c433}
+@media(max-width:700px){
+ .panorama-panel{padding:16px}
+ .panorama-summary{grid-template-columns:1fr;gap:8px}
+ .panorama-summary>div{padding:11px}
+ .panorama-row-top{grid-template-columns:22px minmax(0,1fr) auto}
+ .panorama-row-top small{grid-column:2;grid-row:2}
+ .panorama-row-top strong{grid-column:3;grid-row:1}
+ .panorama-track{margin-left:29px}
+}
