@@ -3,7 +3,7 @@ import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2, MapPin,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
-  SlidersHorizontal, Stethoscope, Syringe, TrendingUp, Accessibility, X, RotateCcw
+  SlidersHorizontal, Stethoscope, Syringe, TrendingUp, Accessibility, X, RotateCcw, Sun
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import brazil from '@svg-maps/brazil'
@@ -40,6 +40,7 @@ function App() {
   const [grayscale, setGrayscale] = useState(false)
   const [readableFont, setReadableFont] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [lightMode, setLightMode] = useState(false)
 
   useEffect(() => {
     try {
@@ -49,13 +50,14 @@ function App() {
       setGrayscale(Boolean(saved.grayscale))
       setReadableFont(Boolean(saved.readableFont))
       setReducedMotion(Boolean(saved.reducedMotion))
+      setLightMode(Boolean(saved.lightMode))
     } catch { /* Preferências inválidas não impedem o uso do painel. */ }
   }, [])
 
   useEffect(() => {
-    const preferences = { largeText, highContrast, grayscale, readableFont, reducedMotion }
+    const preferences = { largeText, highContrast, grayscale, readableFont, reducedMotion, lightMode }
     try { window.localStorage.setItem('dadossaude-accessibility', JSON.stringify(preferences)) } catch { /* Armazenamento pode estar indisponível. */ }
-  }, [largeText, highContrast, grayscale, readableFont, reducedMotion])
+  }, [largeText, highContrast, grayscale, readableFont, reducedMotion, lightMode])
 
   useEffect(() => {
     const targetIds: Record<string, string> = {
@@ -224,7 +226,7 @@ function App() {
   ]
 
   return (
-    <div className={['app-shell', largeText ? 'accessibility-large-text' : '', highContrast ? 'accessibility-high-contrast' : '', grayscale ? 'accessibility-grayscale' : '', readableFont ? 'accessibility-readable-font' : '', reducedMotion ? 'accessibility-reduced-motion' : ''].filter(Boolean).join(' ')}>
+    <div className={['app-shell', largeText ? 'accessibility-large-text' : '', highContrast ? 'accessibility-high-contrast' : '', grayscale ? 'accessibility-grayscale' : '', readableFont ? 'accessibility-readable-font' : '', reducedMotion ? 'accessibility-reduced-motion' : '', lightMode ? 'accessibility-light-mode' : ''].filter(Boolean).join(' ')}>
       <a className="skip-link" href="#main-content">Pular para o conteúdo principal</a>
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
@@ -493,13 +495,14 @@ function App() {
               </div>
               <p className="accessibility-description">Ajustes visuais aplicados somente neste navegador e salvos para sua próxima visita.</p>
               <div className="accessibility-options">
+                <button type="button" aria-pressed={lightMode} onClick={() => setLightMode(v => !v)}><span><b>Modo claro</b><small>Usa fundos claros e textos escuros</small></span><i>{lightMode ? 'Ativado' : 'Desativado'}</i><Sun size={16}/></button>
                 <button type="button" aria-pressed={largeText} onClick={() => setLargeText(v => !v)}><span><b>Texto ampliado</b><small>Aumenta o tamanho geral da interface</small></span><i>{largeText ? 'Ativado' : 'Desativado'}</i></button>
                 <button type="button" aria-pressed={highContrast} onClick={() => setHighContrast(v => !v)}><span><b>Alto contraste</b><small>Reforça bordas e contraste dos textos</small></span><i>{highContrast ? 'Ativado' : 'Desativado'}</i></button>
                 <button type="button" aria-pressed={grayscale} onClick={() => setGrayscale(v => !v)}><span><b>Escala de cinza</b><small>Remove as cores da página</small></span><i>{grayscale ? 'Ativado' : 'Desativado'}</i></button>
                 <button type="button" aria-pressed={readableFont} onClick={() => setReadableFont(v => !v)}><span><b>Fonte de leitura</b><small>Usa uma fonte sem serifa mais simples</small></span><i>{readableFont ? 'Ativado' : 'Desativado'}</i></button>
                 <button type="button" aria-pressed={reducedMotion} onClick={() => setReducedMotion(v => !v)}><span><b>Reduzir animações</b><small>Desativa movimentos e transições decorativas</small></span><i>{reducedMotion ? 'Ativado' : 'Desativado'}</i></button>
               </div>
-              <button className="accessibility-reset" type="button" onClick={() => { setLargeText(false); setHighContrast(false); setGrayscale(false); setReadableFont(false); setReducedMotion(false) }}><RotateCcw size={15}/> Restaurar padrão</button>
+              <button className="accessibility-reset" type="button" onClick={() => { setLargeText(false); setHighContrast(false); setGrayscale(false); setReadableFont(false); setReducedMotion(false); setLightMode(false) }}><RotateCcw size={15}/> Restaurar padrão</button>
               <p className="accessibility-help">Dica: use Tab para navegar, Enter ou Espaço para ativar controles e Shift + Tab para voltar.</p>
             </div>}
             <button className="accessibility-trigger" type="button" aria-label="Abrir ferramentas de acessibilidade" aria-expanded={accessibilityOpen} aria-controls="accessibility-panel" onClick={() => setAccessibilityOpen(v => !v)}>
