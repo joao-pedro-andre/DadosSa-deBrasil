@@ -103,7 +103,7 @@ def annual_sivep_urls(start_year,end_year):
             name=str(resource.get("name",""))
             fmt=str(resource.get("format","")).lower()
             url=resource.get("url")
-            if str(year) not in name or fmt != "csv" or not url:
+            if str(year) not in name or fmt != "csv" or not url or not re.match(rf"^\\s*{year}\\b", name):
                 continue
             if not re.search(rf"(?<!\d){year}(?!\d)",name):
                 continue
@@ -209,7 +209,7 @@ def read_annual_file(year,url,municipalities,totals,files_used):
                 classified+=1
                 evolution=get_field(row,"EVOLUCAO")
                 mun_raw=re.sub(r"\D","",get_field(row,"CO_MUN_RES","ID_MN_RESI"))
-                mapped=municipalities.get(mun_raw[-6:]) if len(mun_raw)>=6 else None
+                mun_key=mun_raw[:6] if len(mun_raw)==7 else mun_raw\n                mapped=municipalities.get(mun_key) if len(mun_key)==6 else None
                 # Totais nacionais incluem todos os registros classificados, inclusive residência ausente.
                 totals[(slug,"country","BR",onset,"cases")]+=1
                 if evolution=="2":
