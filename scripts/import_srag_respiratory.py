@@ -97,7 +97,7 @@ def annual_sivep_urls(start_year,end_year):
     with urllib.request.urlopen(request,timeout=180) as response:
         page=response.read().decode("utf-8","replace")
     metadata_match=re.search(
-        r'<script[^>]*id=["\\']__NEXT_DATA__["\\'][^>]*>(.*?)</script>',
+        r"<script[^>]*id=['\"]__NEXT_DATA__['\"][^>]*>(.*?)</script>",
         page,
         re.DOTALL
     )
