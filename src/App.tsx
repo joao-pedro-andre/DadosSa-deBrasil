@@ -33,13 +33,14 @@ function App() {
   const [compareDiseaseA, setCompareDiseaseA] = useState('')
   const [compareDiseaseB, setCompareDiseaseB] = useState('')
   const [compareMetric, setCompareMetric] = useState<'cases' | 'deaths'>('cases')
+  const [detailDiseaseId, setDetailDiseaseId] = useState<string | null>(null)
 
   useEffect(() => {
     const targetIds: Record<string, string> = {
       'Visão geral': 'section-overview', 'Doenças': 'section-diseases',
       'Visão territorial': 'section-territorial', 'Mapa epidemiológico': 'section-map',
       'Detalhamento municipal': 'section-municipal', 'Comparações': 'section-comparisons',
-      'Análise regional': 'section-regional', 'Fontes e metodologia': 'section-methodology',
+      'Análise regional': 'section-regional', 'Fontes e metodologia': 'section-methodology', 'Ficha da doença': 'section-disease-detail',
     }
     const timer = window.setTimeout(() => {
       document.getElementById(targetIds[activeNav])?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -251,6 +252,8 @@ function App() {
           {!isSupabaseConfigured && <div className="notice warning"><AlertCircle size={18}/><div><b>Conexão com o banco pendente</b><span>Configure a URL e a chave publishable do Supabase nas variáveis de ambiente para carregar os indicadores.</span></div></div>}
           {error && <div className="notice warning"><AlertCircle size={18}/><div><b>Falha ao consultar o banco</b><span>{error}</span></div></div>}
 
+          {activeNav === 'Ficha da doença' && detailDiseaseId && <DiseaseSheet disease={diseases.find(d => d.id === detailDiseaseId) ?? null} records={records.filter(r => r.disease_id === detailDiseaseId)} selectedYear={selectedYear} selectedArea={selectedArea} metric={selectedMetric} casesLabel={casesLabel} onBack={() => { setDetailDiseaseId(null); setActiveNav('Doenças') }} />}
+
           <section className="metric-grid">
             <MetricCard label={casesLabel.toUpperCase()} value={loading ? '—' : totalCases === null ? '—' : totalCases.toLocaleString('pt-BR')} icon={Activity} tone="blue" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Indicador conforme definição da fonte'} />
             <MetricCard label="ÓBITOS REGISTRADOS" value={loading ? '—' : totalDeaths === null ? '—' : totalDeaths.toLocaleString('pt-BR')} icon={HeartPulse} tone="red" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Óbitos registrados'} />
@@ -273,7 +276,7 @@ function App() {
             <p className="analysis-disclaimer">A lista reúne os valores publicados por cada doença, mas não soma doenças diferentes em um total único: casos prováveis, notificações positivas, notificações não descartadas e hospitalizações têm definições distintas. Quando o ano está em “Todo o período”, é exibido o último ano disponível de cada doença, que pode variar entre elas. Doenças sem dados nacionais não aparecem nesta classificação.</p>
           </section>}
 
-          <section className="content-grid">
+          {activeNav !== 'Ficha da doença' && <section className="content-grid">
             <div className="panel chart-panel">
               <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>{selectedMetric === 'cases' ? casesLabel : ['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Óbitos por SRAG' : 'Óbitos confirmados'} por ano — {selectedAreaName}</p></div><div style={{display:'flex',alignItems:'center',gap:10}}><select aria-label="Métrica do gráfico" value={selectedMetric} onChange={e => setSelectedMetric(e.target.value as 'cases' | 'deaths')} style={{border:'1px solid #dce5eb',borderRadius:9,padding:'9px 11px',background:'#fff',color:'#334155',fontSize:12}}><option value="cases">{casesLabel}</option><option value="deaths">{['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Óbitos por SRAG' : 'Óbitos confirmados'}</option></select><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div></div>
               {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="Os indicadores de doenças diferentes não são somados, pois podem ter definições e critérios distintos."/> : filtered.filter(r => r.metric === selectedMetric).length === 0 ? <EmptyState title="Ainda não há esta métrica" text="Não há uma série oficial importada para esta doença, localidade e métrica selecionadas."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), selectedMetric === 'cases' ? casesLabel : ['covid-19', 'influenza'].includes(selectedDiseaseInfo?.slug ?? '') ? 'Óbitos por SRAG' : 'Óbitos confirmados']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name={casesLabel} stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
@@ -287,14 +290,12 @@ function App() {
                 ]).map((d, i) => {
                   const Icon = diseaseIcons[i % diseaseIcons.length]
                   const count = records.filter(r => r.disease_id === d.id).length
-                  return <button className="disease-row" key={d.id} onClick={() => setSelectedDisease(diseases.some(x => x.id === d.id) ? d.id : 'all')}><span className="disease-icon"><Icon size={16}/></span><span>{d.name}</span></button>
+                  return <button className="disease-row" key={d.id} onClick={() => { if (diseases.some(x => x.id === d.id)) { setSelectedDisease(d.id); setDetailDiseaseId(d.id); setActiveNav('Ficha da doença') } }}><span className="disease-icon"><Icon size={16}/></span><span>{d.name}</span><small>Ver ficha →</small></button>
                 })}
               </div>
               <button className="text-link" onClick={() => setActiveNav('Doenças')}>Ver catálogo completo <span>→</span></button>
             </div>
-          </section>
-
-          {activeNav === 'Visão territorial' && <section id="section-territorial" className="panel territorial-overview">
+          </section>}          {activeNav === 'Visão territorial' && <section id="section-territorial" className="panel territorial-overview">
             <div className="panel-heading"><div><span className="panel-kicker">INTELIGÊNCIA GEOGRÁFICA</span><h2>Panorama epidemiológico por região</h2><p>Distribuição dos registros estaduais disponíveis no Supabase.</p></div><span className="territorial-year">{regionalYear ?? '—'}</span></div>
             {selectedDisease === 'all' ? <EmptyState title="Escolha uma doença" text="Selecione uma doença no filtro superior para visualizar a distribuição territorial sem misturar indicadores diferentes."/> : regionalRows.length === 0 ? <EmptyState title="Sem cobertura territorial para esta seleção" text="Não há registros por estado para a doença, métrica e período selecionados. Os totais nacionais não são redistribuídos artificialmente entre regiões."/> : <>
               <div className="territorial-region-grid">
@@ -457,12 +458,10 @@ function App() {
             </>}
           </section>}
 
-          <section className="bottom-grid">
+          {activeNav !== 'Ficha da doença' && <section className="bottom-grid">
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. O mapa estadual e os limites municipais interativos já estão disponíveis. A camada epidemiológica municipal será ativada conforme a entrada de dados oficiais nesse nível.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <button className="panel bottom-card" onClick={() => setActiveNav("Fontes e metodologia")}><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">CONSULTAR DOCUMENTAÇÃO →</span></div></button>
-          </section>
-
-          <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
+          </section>}          <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
         </div>
       </main>
     </div>
@@ -625,6 +624,48 @@ function downloadDataset(rows: RecordRow[], diseases: Disease[], format: 'csv' |
   a.download = 'dadossaude-brasil.' + format
   a.click()
   URL.revokeObjectURL(url)
+}
+
+
+function DiseaseSheet({ disease, records, selectedYear, selectedArea, metric, casesLabel, onBack }: { disease: Disease | null; records: RecordRow[]; selectedYear: string; selectedArea: string; metric: string; casesLabel: string; onBack: () => void }) {
+  if (!disease) return null
+  const selected = records.filter(r => (selectedYear === 'all' || String(r.reference_year) === selectedYear) && (selectedArea === 'BR' || getArea(r)?.ibge_code === selectedArea))
+  const national = selected.filter(r => getArea(r)?.area_type === 'country' && getArea(r)?.ibge_code === 'BR' && r.metric === metric)
+  const states = selected.filter(r => getArea(r)?.area_type === 'state' && r.metric === metric)
+  const mapYear = selectedYear === 'all' ? (states.length ? Math.max(...states.map(r => r.reference_year)) : null) : Number(selectedYear)
+  const mapRows = mapYear === null ? [] : states.filter(r => r.reference_year === mapYear)
+  const values = new Map(mapRows.map(r => [getArea(r)?.state_uf ?? '', Number(r.value)]))
+  const max = Math.max(1, ...Array.from(values.values()))
+  const byYear = Array.from(new Set(national.map(r => r.reference_year))).sort((a,b) => a-b).map(year => ({ year, value: national.filter(r => r.reference_year === year).reduce((sum,r) => sum + Number(r.value),0) }))
+  const total = selected.filter(r => r.metric === metric).reduce((sum,r) => sum + Number(r.value),0)
+  const source: Record<string,string> = {
+    dengue:'SINAN / Ministério da Saúde — casos prováveis.',
+    chikungunya:'SINAN / DATASUS — notificações não descartadas; não equivalem necessariamente a casos confirmados ou pessoas únicas.',
+    zika:'SINAN / Ministério da Saúde — registros conforme classificação da vigilância.',
+    malaria:'SIVEP-Malária — notificações positivas, que podem não corresponder a pessoas únicas.',
+    'covid-19':'SIVEP-Gripe — hospitalizações por SRAG associadas à COVID-19.',
+    influenza:'SIVEP-Gripe — hospitalizações por SRAG associadas à influenza.',
+    tuberculose:'SINAN — registros conforme a definição da vigilância nacional.',
+    hanseniase:'SINAN / Ministério da Saúde — casos novos conforme a definição epidemiológica adotada.',
+    'febre-amarela':'Ministério da Saúde — registros conforme a classificação oficial disponível.'
+  }
+  return <section id="section-disease-detail" className="panel analysis-panel disease-detail-page">
+    <button className="text-link" onClick={onBack}>← Voltar ao catálogo de doenças</button>
+    <div className="panel-heading"><div><span className="panel-kicker">FICHA EPIDEMIOLÓGICA INDIVIDUAL</span><h2>{disease.name}</h2><p>{disease.description || 'Indicadores epidemiológicos conforme os registros disponíveis nas fontes oficiais.'}</p></div></div>
+    <div className="disease-detail-stats">
+      <div><span>REGISTROS NA SELEÇÃO</span><strong>{selected.length.toLocaleString('pt-BR')}</strong></div>
+      <div><span>PRIMEIRO ANO</span><strong>{selected.length ? Math.min(...selected.map(r=>r.reference_year)) : '—'}</strong></div>
+      <div><span>ÚLTIMO ANO</span><strong>{selected.length ? Math.max(...selected.map(r=>r.reference_year)) : '—'}</strong></div>
+      <div><span>STATUS</span><strong>{selected.some(r=>r.data_status==='preliminary')?'Preliminar':selected.length?'Disponível':'Sem dados'}</strong></div>
+    </div>
+    <div className="panel-heading"><div><span className="panel-kicker">EVOLUÇÃO HISTÓRICA</span><h2>{metric === 'cases' ? casesLabel : 'Óbitos registrados'} por ano</h2><p>Série nacional disponível conforme filtros ativos.</p></div></div>
+    {byYear.length ? <div className="analysis-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={byYear}><CartesianGrid stroke="#294158" strokeDasharray="4 4"/><XAxis dataKey="year" stroke="#8da5bf"/><YAxis stroke="#8da5bf"/><Tooltip formatter={value=>Number(value).toLocaleString('pt-BR')}/><Line type="monotone" dataKey="value" stroke="#35d5c4" strokeWidth={3} dot={{r:3}}/></LineChart></ResponsiveContainer></div> : <EmptyState title="Sem série nacional para esta seleção" text="Não há registros nacionais para o indicador e período escolhidos."/>}
+    <div className="panel-heading disease-detail-subheading"><div><span className="panel-kicker">DISTRIBUIÇÃO TERRITORIAL</span><h2>Mapa por unidade federativa</h2><p>{mapYear ? 'Registros estaduais em ' + mapYear : 'Sem registros estaduais para a seleção.'}</p></div></div>
+    {mapRows.length ? <div className="disease-detail-map"><svg viewBox={brazilMap.viewBox} role="img" aria-label={'Mapa de registros de '+disease.name}>{brazilMap.locations.map(loc=>{const uf=loc.id.toUpperCase();const v=values.get(uf);const opacity=v===undefined?0.12:0.25+0.75*v/max;return <path key={uf} d={loc.path} fill={v===undefined?'#23384b':'rgba(53,213,196,'+opacity+')'} stroke="#7895a9" strokeWidth="1"><title>{loc.name+': '+(v===undefined?'sem dado':v.toLocaleString('pt-BR'))}</title></path>})}</svg><div className="disease-state-grid">{brazilMap.locations.map(loc=><div key={loc.id}><span>{loc.id.toUpperCase()}</span><strong>{values.has(loc.id.toUpperCase())?values.get(loc.id.toUpperCase())!.toLocaleString('pt-BR'):'—'}</strong></div>)}</div></div> : <EmptyState title="Mapa estadual indisponível" text="Esta doença ainda não possui registros por UF para o indicador e período selecionados."/>}
+    <div className="panel-heading disease-detail-subheading"><div><span className="panel-kicker">FONTES E METODOLOGIA</span><h2>Origem e interpretação</h2></div></div>
+    <p className="analysis-disclaimer">{source[disease.slug] || 'Fonte oficial de vigilância epidemiológica. Consulte a documentação da base para detalhes do indicador.'} Os dados seguem a definição da fonte. Períodos sem registros não significam necessariamente ausência da doença.</p>
+    <div className="disease-detail-actions"><strong>{total.toLocaleString('pt-BR')} registros no recorte atual</strong></div>
+  </section>
 }
 
 function MetricCard({ label, value, icon: Icon, tone, foot }: { label: string; value: string; icon: typeof Activity; tone: string; foot: string }) {
