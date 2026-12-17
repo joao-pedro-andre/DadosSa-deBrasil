@@ -28,7 +28,7 @@ IBGE_URL = "https://servicodados.ibge.gov.br/api/v1/localidades/municipios"
 FINAL_THROUGH = 2024
 
 POSITIVE_RESULTS = {
-    "Falciparum", "F+Fg", "F+V", "V+Fg", "Fg", "Malariae",
+    "Falciparum", "F+Fg", "Vivax", "F+V", "V+Fg", "Fg", "Malariae",
     "F+M", "Ovale", "Nao falciparum",
 }
 NON_LVC_LABEL = "Notificacao nao e de LVC"
