@@ -3,7 +3,7 @@ import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
-  SlidersHorizontal, Stethoscope, Syringe, TrendingUp, MapPinned, GitCompareArrows
+  SlidersHorizontal, Stethoscope, Syringe, TrendingUp
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import brazil from '@svg-maps/brazil'
@@ -114,8 +114,8 @@ function App() {
   const comparableDiseases = diseases.filter(d => nationalRows.some(r => r.disease_id === d.id && r.metric === compareMetric))
   const defaultCompareA = comparableDiseases.find(d => d.slug === 'dengue')?.id ?? comparableDiseases[0]?.id ?? ''
   const defaultCompareB = comparableDiseases.find(d => d.id !== (compareDiseaseA || defaultCompareA))?.id ?? ''
-  const activeCompareA = compareDiseaseA || defaultCompareA
-  const activeCompareB = compareDiseaseB || defaultCompareB
+  const activeCompareA = comparableDiseases.some(d => d.id === compareDiseaseA) ? compareDiseaseA : defaultCompareA
+  const activeCompareB = comparableDiseases.some(d => d.id === compareDiseaseB && d.id !== activeCompareA) ? compareDiseaseB : defaultCompareB
   const compareRowsA = nationalRows.filter(r => r.disease_id === activeCompareA && r.metric === compareMetric)
   const compareRowsB = nationalRows.filter(r => r.disease_id === activeCompareB && r.metric === compareMetric)
   const comparisonYears = Array.from(new Set([...compareRowsA, ...compareRowsB].map(r => r.reference_year))).sort((a,b) => a-b)
@@ -157,8 +157,8 @@ function App() {
     { label: 'Visão geral', icon: LayoutDashboard },
     { label: 'Doenças', icon: HeartPulse },
     { label: 'Mapa epidemiológico', icon: MapIcon },
-    { label: 'Comparações', icon: GitCompareArrows },
-    { label: 'Análise regional', icon: MapPinned },
+    { label: 'Comparações', icon: BarChart3 },
+    { label: 'Análise regional', icon: Globe2 },
     { label: 'Fontes de dados', icon: Database }, 
     { label: 'Metodologia', icon: BookOpen },
   ]
