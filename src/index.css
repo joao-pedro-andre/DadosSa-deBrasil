@@ -616,14 +616,11 @@ select{color-scheme:dark}
 @media(max-width:700px){.comparison-chart-shell{padding:14px 10px 8px}.comparison-chart-heading{padding:0 3px;gap:8px}.comparison-chart-heading h3{font-size:14px}.comparison-chart-heading p{font-size:10px}.chart-period-pill{font-size:9px;padding:6px 8px}.comparison-chart{height:330px}}
 
 
-/* Pesquisa municipal alinhada ao padrão visual dos filtros do painel */
+/* Campo de pesquisa municipal no padrão visual do painel */
 .municipality-search-field{min-width:0}
-.municipality-search-box{position:relative;display:flex;align-items:center;width:100%;min-width:0}
-.municipality-search-box>svg{position:absolute;left:12px;flex:none;color:#82a0b9;pointer-events:none;transition:color .18s ease}
-.municipality-search-box input{width:100%;min-width:0;height:42px;padding:10px 13px 10px 38px;border:1px solid #284660;border-radius:9px;background:linear-gradient(145deg,#10263b,#0d2033);color:#e3effb;font:400 12px Manrope,sans-serif;outline:none;box-shadow:inset 0 1px 0 #ffffff08;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
-.municipality-search-box input::placeholder{color:#718ba5;opacity:1}
-.municipality-search-box input:hover{border-color:#3a607a;background:#122b41}
-.municipality-search-box:focus-within>svg{color:#43d5c4}
-.municipality-search-box input:focus{border-color:#36d5c4;box-shadow:0 0 0 3px #36d5c41b,0 5px 16px #02091425;background:#102a40}
-.municipality-search-box input::-webkit-search-cancel-button{cursor:pointer;filter:grayscale(1) brightness(1.8)}
-@media(max-width:560px){.municipality-search-box input{height:44px}}
+.municipality-search-input{display:block;width:100%;min-width:0;height:42px;padding:10px 13px;border:1px solid #284660;border-radius:9px;background:linear-gradient(145deg,#10263b,#0d2033);color:#e3effb;font:400 12px Manrope,sans-serif;outline:none;box-shadow:inset 0 1px 0 #ffffff08;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.municipality-search-input::placeholder{color:#718ba5;opacity:1}
+.municipality-search-input:hover{border-color:#3a607a;background:#122b41}
+.municipality-search-input:focus{border-color:#36d5c4;box-shadow:0 0 0 3px #36d5c41b,0 5px 16px #02091425;background:#102a40}
+.municipality-search-input::-webkit-search-cancel-button{cursor:pointer;filter:grayscale(1) brightness(1.8)}
+@media(max-width:560px){.municipality-search-input{height:44px}}
