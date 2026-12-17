@@ -216,9 +216,11 @@ function App() {
   const panoramaRows = nationalRows.filter(r => r.metric === selectedMetric && (selectedYear === 'all' || String(r.reference_year) === selectedYear))
   const panoramaByDisease = diseases.map(d => {
     const rows = panoramaRows.filter(r => r.disease_id === d.id)
+    const firstYear = rows.length ? Math.min(...rows.map(r => r.reference_year)) : null
     const latestYear = rows.length ? Math.max(...rows.map(r => r.reference_year)) : null
-    const chosenRows = selectedYear === 'all' ? rows.filter(r => r.reference_year === latestYear) : rows
-    return { id: d.id, name: d.name, year: latestYear, value: chosenRows.reduce((sum, r) => sum + Number(r.value), 0), records: chosenRows.length, status: chosenRows.some(r => r.data_status === 'preliminary') ? 'Preliminar' : chosenRows.length ? 'Disponível' : 'Sem dados' }
+    // Em "Todo o período", acumula todos os anos disponíveis da doença, não apenas o último ano.
+    const chosenRows = rows
+    return { id: d.id, name: d.name, year: latestYear, firstYear, value: chosenRows.reduce((sum, r) => sum + Number(r.value), 0), records: chosenRows.length, status: chosenRows.some(r => r.data_status === 'preliminary') ? 'Inclui dados preliminares' : chosenRows.length ? 'Disponível' : 'Sem dados' }
   }).filter(item => item.records > 0).sort((a, b) => b.value - a.value)
   const panoramaMax = Math.max(1, ...panoramaByDisease.map(item => item.value))
   const panoramaRecordCount = panoramaByDisease.reduce((sum, item) => sum + item.records, 0)
@@ -443,12 +445,12 @@ function App() {
               <div><strong>{panoramaRecordCount.toLocaleString('pt-BR')}</strong><span>registros na seleção</span></div>
               <div><strong>{panoramaByDisease.length ? Math.min(...panoramaByDisease.map(item => item.year ?? 0)) : '—'}–{panoramaByDisease.length ? Math.max(...panoramaByDisease.map(item => item.year ?? 0)) : '—'}</strong><span>anos cobertos pelas séries exibidas</span></div>
             </div>
-            <div className="panorama-heading-row"><div><b>Registros por doença</b><span>{selectedMetric === 'cases' ? 'Indicador de casos / notificações / hospitalizações' : 'Óbitos registrados'} · {selectedYear === 'all' ? 'último ano disponível de cada doença' : selectedYear}</span></div></div>
+            <div className="panorama-heading-row"><div><b>Registros por doença</b><span>{selectedMetric === 'cases' ? 'Indicador de casos / notificações / hospitalizações' : 'Óbitos registrados'} · {selectedYear === 'all' ? 'acumulado de todos os anos disponíveis' : selectedYear}</span></div></div>
             {panoramaByDisease.length ? <div className="panorama-ranking">{panoramaByDisease.map((item, index) => <div className="panorama-row" key={item.id}>
-              <div className="panorama-row-top"><span className="panorama-rank">{index + 1}</span><b>{item.name}</b><small>{item.year} · {item.status}</small><strong>{item.value.toLocaleString('pt-BR')}</strong></div>
+              <div className="panorama-row-top"><span className="panorama-rank">{index + 1}</span><b>{item.name}</b><small>{selectedYear === 'all' ? `${item.firstYear}–${item.year}` : item.year} · {item.status}</small><strong>{item.value.toLocaleString('pt-BR')}</strong></div>
               <div className="panorama-track"><i style={{width: (item.value / panoramaMax * 100) + '%'}} /></div>
             </div>)}</div> : <EmptyState title="Ainda não há dados nacionais para esta seleção" text="O panorama utiliza somente os registros nacionais já importados. Escolha outra métrica ou ano para consultar a cobertura disponível."/>}
-            <p className="analysis-disclaimer">A lista reúne os valores publicados por cada doença, mas não soma doenças diferentes em um total único: casos prováveis, notificações positivas, notificações não descartadas e hospitalizações têm definições distintas. Quando o ano está em “Todo o período”, é exibido o último ano disponível de cada doença, que pode variar entre elas. Doenças sem dados nacionais não aparecem nesta classificação.</p>
+            <p className="analysis-disclaimer">A lista reúne os valores publicados por cada doença, mas não soma doenças diferentes em um total único: casos prováveis, notificações positivas, notificações não descartadas e hospitalizações têm definições distintas. Quando o ano está em “Todo o período”, são acumulados os registros de todos os anos disponíveis para cada doença; o intervalo exibido pode variar entre elas. Doenças sem dados nacionais não aparecem nesta classificação.</p>
           </section>}
 
           {activeNav !== 'Ficha da doença' && <section className="content-grid">
