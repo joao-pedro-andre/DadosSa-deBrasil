@@ -576,7 +576,9 @@ function App() {
               <label>PRIMEIRO MUNICÍPIO<select value={activeMunicipalityA} onChange={e => setMunicipalityCompareA(e.target.value)}>{municipalityOptions.map(([code,info]) => <option key={code} value={code}>{info.name} ({info.uf})</option>)}</select></label>
               <label>SEGUNDO MUNICÍPIO<select value={activeMunicipalityB} onChange={e => setMunicipalityCompareB(e.target.value)}>{municipalityOptions.filter(([code]) => code !== activeMunicipalityA).map(([code,info]) => <option key={code} value={code}>{info.name} ({info.uf})</option>)}</select></label>
             </div>
-            {!activeMunicipalityDisease || municipalityOptions.length < 2 || !activeMunicipalityA || !activeMunicipalityB
+            {municipalityLoading
+              ? <EmptyState title="Carregando dados municipais" text="Consultando os registros municipais no Supabase. Na primeira abertura, essa etapa pode levar alguns instantes."/>
+              : !activeMunicipalityDisease || municipalityOptions.length < 2 || !activeMunicipalityA || !activeMunicipalityB
               ? <EmptyState title="Comparação municipal indisponível" text="Não há registros de pelo menos dois municípios para a doença, o indicador e o período selecionados no Supabase."/>
               : <>
                 <div className="comparison-kpis">
