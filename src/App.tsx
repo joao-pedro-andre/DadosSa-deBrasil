@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
+  Activity, AlertCircle, ArrowDownToLine, BarChart3,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2, MapPin,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
   SlidersHorizontal, Stethoscope, Syringe, TrendingUp
