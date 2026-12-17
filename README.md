@@ -36,14 +36,14 @@ O painel não gera nem simula estatísticas. Os registros importados preservam a
 
 | Doença | Período | Cobertura | Observação |
 |---|---:|---|---|
-| Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis; 2026 até SE43, preliminar |
-| Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis; 2026 até SE43, preliminar |
+| Dengue | 2010–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
+| Chikungunya | 2014–2026 | Brasil e 27 UFs | Casos prováveis e óbitos confirmados; 2026 até SE43, preliminar |
 | Zika | 2015–2023 | Brasil e 27 UFs | Casos prováveis; 2023 até SE47, preliminar |
 
 ### Fontes oficiais
 
-- Dengue: [Ministério da Saúde — série histórica de casos prováveis (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/casos-provaveis-dengue-2000-2026.pdf/@@download/file)
-- Chikungunya: [Ministério da Saúde — série histórica de casos prováveis (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-provaveis-de-chikungunya-2014-2026/@@download/file)
+- Dengue: [Ministério da Saúde — série histórica de casos prováveis (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/casos-provaveis-dengue-2000-2026.pdf/@@download/file) e [óbitos confirmados (2000–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/d/dengue/situacao-epidemiologica/serie-historica-de-obitos-confirmados-de-dengue-2000-2026/@@download/file)
+- Chikungunya: [Ministério da Saúde — série histórica de casos prováveis (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-provaveis-de-chikungunya-2014-2026/@@download/file) e [óbitos confirmados (2014–2026)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/chikungunya/situacao-epidemiologica/serie-historica-casos-de-obitos-confirmados-de-chikungunya-2014-2026/@@download/file)
 - Zika: [Ministério da Saúde — série histórica de casos prováveis (2015–2023)](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/z/zika-virus/situacao-epidemiologica/serie-historica-casos-provaveis-de-zika-2015-2023/@@download/file)
 
 **Limitações conhecidas:** a série de Zika localizada termina em 2023. Na série de dengue, a soma das UFs da Região Norte em 2020 diverge do subtotal regional publicado no mesmo arquivo; os valores individuais por UF foram preservados e essa divergência está registrada na metodologia da fonte no banco. Não se deve recalcular o subtotal regional desse ano até esclarecimento oficial.
