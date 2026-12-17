@@ -67,3 +67,32 @@ A geometria estadual usa `@svg-maps/brazil`, baseada em MapSVG, licenciada sob C
 ## Doenças previstas
 
 Dengue, chikungunya, Zika, influenza, febre amarela, COVID-19, tuberculose, hanseníase e malária.
+
+
+## Detalhamento municipal — dengue
+
+O explorador municipal usa a malha geográfica de municípios do IBGE e pode exibir uma camada coroplética de casos prováveis de dengue. A fonte epidemiológica é o SINAN/Dengue, disponível no [Portal de Dados Abertos do SUS](https://dadosabertos.saude.gov.br/dataset/arboviroses-dengue). O Ministério da Saúde informa que os microdados do SINAN são anonimizados e que o menor nível de desagregação disponibilizado é o município.
+
+### Importação dos dados municipais
+
+A agregação é feita localmente a partir dos arquivos anuais CSV do SINAN. O script envia ao Supabase somente totais agregados por município e ano; nenhum registro individual é enviado ou armazenado pelo painel.
+
+1. No arquivo local `.env.local`, mantenha `VITE_SUPABASE_URL` e adicione `SUPABASE_SERVICE_ROLE_KEY` com a chave de serviço do projeto. **Não compartilhe essa chave e nunca a envie ao GitHub.** O arquivo já é ignorado pelo Git.
+2. Execute na raiz do projeto:
+
+```bash
+python scripts/import_dengue_municipal.py --start-year 2010 --end-year 2026
+```
+
+3. O script consulta os códigos e nomes municipais no IBGE, baixa os arquivos anuais do SINAN, agrega os registros e faz upsert dos totais municipais no Supabase.
+
+### Regra epidemiológica e limites
+
+- Município considerado: **município de residência** (`ID_MN_RESI`), e não o município onde ocorreu a notificação.
+- Ano: ano dos primeiros sintomas (`DT_SIN_PRI`).
+- Casos prováveis: notificações não descartadas; exclui classificação final 5 (descartado), classificação 13 (chikungunya na ficha unificada) e duplicidades marcadas com `NDUPLIC_N = 2`.
+- 2026 é identificado como preliminar; os anos anteriores são importados como séries anuais consolidadas.
+- O mapa mostra contagens absolutas. **Não representa incidência por 100 mil habitantes**, pois ainda não foi incorporado o denominador populacional municipal por ano.
+- Totais municipais não devem ser somados aos totais estaduais ou nacionais das séries já existentes: as séries são mantidas separadas por nível geográfico e definição de fonte.
+
+A estrutura de banco usa a chave única doença + área geográfica + ano + período + métrica para permitir reimportações sem duplicar os agregados.
