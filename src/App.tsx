@@ -41,7 +41,8 @@ function App() {
         setLoading(false)
         return
       }
-      const diseaseResult = await supabase.from('diseases').select('id, slug, name, description').order('name')
+      const client = supabase
+      const diseaseResult = await client.from('diseases').select('id, slug, name, description').order('name')
       const allRecords: RecordRow[] = []
       let recordError: { message: string } | null = null
       const pageSize = 1000
@@ -53,7 +54,7 @@ function App() {
         const pages = await Promise.all(
           Array.from({ length: parallelPages }, (_, index) => {
             const from = batchStart + index * pageSize
-            return supabase
+            return client
               .from('epidemiological_records')
               .select('id, disease_id, geographic_area_id, reference_year, reference_period, metric, value, data_status, updated_at_source, geographic_areas(ibge_code, name, state_uf, area_type)')
               .order('id')
