@@ -197,7 +197,7 @@ function App() {
                 {[...mapRows].sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,8).map((r,i) => <button key={r.id} onClick={() => setSelectedArea(r.geographic_areas?.[0]?.ibge_code ?? 'BR')} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'9px 0',border:0,borderBottom:'1px solid #edf1f4',background:'transparent',textAlign:'left',cursor:'pointer'}}>
                   <span style={{fontSize:11,color:'#94a3b8',width:18}}>{i+1}.</span><span style={{flex:1,fontSize:13,color:'#334155'}}>{r.geographic_areas?.[0]?.name}</span><b style={{fontSize:13,color:'#173f43',fontVariantNumeric:'tabular-nums'}}>{Number(r.value).toLocaleString('pt-BR')}</b>
                 </button>)}
-                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:16,fontSize:11,color:'#64748b'}}><span style={{width:13,height:13,borderRadius:3,background:'#edf1f4',border:'1px solid #dce4e8'}}/> Sem dado disponível</div>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginTop:16,fontSize:11,color:'#64748b'}}><span style={{width:13,height:13,borderRadius:3,background:'#edf1f4',border:'1px solid #dce4e8'}}/> Sem dado disponível</div><p style={{fontSize:10,color:'#94a3b8',marginTop:14}}>Geometria: @svg-maps/brazil, baseada em MapSVG — CC BY 4.0.</p>
               </div>
             </div>}
           </section>}
