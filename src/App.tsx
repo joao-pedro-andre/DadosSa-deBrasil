@@ -33,6 +33,10 @@ function App() {
   const [compareDiseaseA, setCompareDiseaseA] = useState('')
   const [compareDiseaseB, setCompareDiseaseB] = useState('')
   const [compareMetric, setCompareMetric] = useState<'cases' | 'deaths'>('cases')
+  const [stateCompareDisease, setStateCompareDisease] = useState('')
+  const [stateCompareMetric, setStateCompareMetric] = useState<'cases' | 'deaths'>('cases')
+  const [stateCompareA, setStateCompareA] = useState('BA')
+  const [stateCompareB, setStateCompareB] = useState('SP')
   const [detailDiseaseId, setDetailDiseaseId] = useState<string | null>(null)
   const [accessibilityOpen, setAccessibilityOpen] = useState(false)
   const [largeText, setLargeText] = useState(false)
@@ -187,6 +191,37 @@ function App() {
   const latestCompareB = [...compareRowsB].sort((a,b) => b.reference_year-a.reference_year)[0]
   const compareNameA = diseases.find(d => d.id === activeCompareA)?.name ?? 'Doença A'
   const compareNameB = diseases.find(d => d.id === activeCompareB)?.name ?? 'Doença B'
+
+  // Comparação estadual usa exclusivamente os registros já carregados do Supabase.
+  const stateComparableDiseases = diseases.filter(d => records.some(r =>
+    r.disease_id === d.id && r.metric === stateCompareMetric && getArea(r)?.area_type === 'state'
+  ))
+  const activeStateDisease = stateComparableDiseases.some(d => d.id === stateCompareDisease)
+    ? stateCompareDisease : stateComparableDiseases[0]?.id ?? ''
+  const availableStateRows = records.filter(r =>
+    r.disease_id === activeStateDisease && r.metric === stateCompareMetric &&
+    getArea(r)?.area_type === 'state' &&
+    (selectedYear === 'all' || String(r.reference_year) === selectedYear)
+  )
+  const stateOptions = Array.from(new Map(availableStateRows.map(r => {
+    const area = getArea(r)
+    return [area?.state_uf ?? '', area?.name ?? '']
+  })).entries()).filter(([uf, name]) => uf && name).sort((a,b) => a[1].localeCompare(b[1], 'pt-BR'))
+  const activeStateA = stateOptions.some(([uf]) => uf === stateCompareA) ? stateCompareA : stateOptions[0]?.[0] ?? ''
+  const activeStateB = stateOptions.some(([uf]) => uf === stateCompareB && uf !== activeStateA)
+    ? stateCompareB : stateOptions.find(([uf]) => uf !== activeStateA)?.[0] ?? ''
+  const stateNameA = stateOptions.find(([uf]) => uf === activeStateA)?.[1] ?? 'Estado A'
+  const stateNameB = stateOptions.find(([uf]) => uf === activeStateB)?.[1] ?? 'Estado B'
+  const stateRowsA = availableStateRows.filter(r => getArea(r)?.state_uf === activeStateA)
+  const stateRowsB = availableStateRows.filter(r => getArea(r)?.state_uf === activeStateB)
+  const stateLatestA = [...stateRowsA].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const stateLatestB = [...stateRowsB].sort((a,b) => b.reference_year-a.reference_year)[0]
+  const stateComparisonYears = Array.from(new Set([...stateRowsA, ...stateRowsB].map(r => r.reference_year))).sort((a,b) => a-b)
+  const stateComparisonChartData = stateComparisonYears.map(year => ({
+    year,
+    stateA: stateRowsA.find(r => r.reference_year === year)?.value ?? null,
+    stateB: stateRowsB.find(r => r.reference_year === year)?.value ?? null,
+  }))
 
   const ufRegion: Record<string,string> = {
     AC:'Norte', AP:'Norte', AM:'Norte', PA:'Norte', RO:'Norte', RR:'Norte', TO:'Norte',
@@ -435,6 +470,26 @@ function App() {
             </>}
           </section>}
 
+
+          {activeNav === 'Comparações' && <section className="panel analysis-panel state-comparison-panel">
+            <div className="panel-heading"><div><span className="panel-kicker">ANÁLISE TERRITORIAL COMPARATIVA</span><h2>Compare dois estados</h2><p>Analise os registros epidemiológicos de dois estados e acompanhe a evolução ao longo dos anos.</p></div></div>
+            <div className="analysis-controls state-comparison-controls">
+              <label>DOENÇA<select value={activeStateDisease} onChange={e => setStateCompareDisease(e.target.value)}>{stateComparableDiseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+              <label>INDICADOR<select value={stateCompareMetric} onChange={e => setStateCompareMetric(e.target.value as 'cases' | 'deaths')}><option value="cases">Casos / registros</option><option value="deaths">Óbitos</option></select></label>
+              <label>PRIMEIRO ESTADO<select value={activeStateA} onChange={e => setStateCompareA(e.target.value)}>{stateOptions.map(([uf,name]) => <option key={uf} value={uf}>{name} ({uf})</option>)}</select></label>
+              <label>SEGUNDO ESTADO<select value={activeStateB} onChange={e => setStateCompareB(e.target.value)}>{stateOptions.filter(([uf]) => uf !== activeStateA).map(([uf,name]) => <option key={uf} value={uf}>{name} ({uf})</option>)}</select></label>
+            </div>
+            {!activeStateDisease || stateOptions.length < 2 || !activeStateA || !activeStateB
+              ? <EmptyState title="Comparação estadual indisponível" text="Não há registros de pelo menos dois estados para a doença, o indicador e o período selecionados no Supabase."/>
+              : <>
+                <div className="comparison-kpis">
+                  <div className="comparison-kpi"><span>{stateNameA} ({activeStateA})</span><strong>{stateLatestA ? Number(stateLatestA.value).toLocaleString('pt-BR') : '—'}</strong><small>{stateLatestA ? `Último ano disponível: ${stateLatestA.reference_year}` : 'Sem registros no período selecionado'}</small></div>
+                  <div className="comparison-kpi"><span>{stateNameB} ({activeStateB})</span><strong>{stateLatestB ? Number(stateLatestB.value).toLocaleString('pt-BR') : '—'}</strong><small>{stateLatestB ? `Último ano disponível: ${stateLatestB.reference_year}` : 'Sem registros no período selecionado'}</small></div>
+                </div>
+                {stateComparisonChartData.length ? <div className="analysis-chart chart-visual"><ResponsiveContainer width="100%" height="100%"><LineChart data={stateComparisonChartData} margin={{top:18,right:18,left:4,bottom:6}}><CartesianGrid stroke="#25435b" strokeDasharray="3 6" vertical={false}/><XAxis dataKey="year" tick={{fill:'#91a9c1',fontSize:11}} tickLine={false} axisLine={{stroke:'#35536c'}} tickMargin={10} minTickGap={18}/><YAxis tickFormatter={value => new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(Number(value))} tick={{fill:'#91a9c1',fontSize:10}} tickLine={false} axisLine={false} width={58} tickMargin={8} domain={[0,'auto']}/><Tooltip content={<ChartTooltip/>} cursor={{stroke:'#5a7b95',strokeDasharray:'4 4'}}/><Line connectNulls={false} type="monotone" dataKey="stateA" name={stateNameA} stroke="#43d5c4" strokeWidth={3} dot={false} activeDot={{r:6,fill:'#43d5c4',stroke:'#10263b',strokeWidth:3}}/><Line connectNulls={false} type="monotone" dataKey="stateB" name={stateNameB} stroke="#7aa9ff" strokeWidth={3} strokeDasharray="7 4" dot={false} activeDot={{r:6,fill:'#7aa9ff',stroke:'#10263b',strokeWidth:3}}/></LineChart></ResponsiveContainer></div> : <EmptyState title="Sem dados para comparar" text="Não há registros dos estados selecionados no período escolhido."/>}
+                <p className="analysis-disclaimer">A comparação utiliza os valores registrados para cada estado na mesma doença e no mesmo indicador. Os totais são contagens absolutas, não taxas ajustadas pela população. Anos sem registro não são tratados como zero. Os filtros de ano do painel também se aplicam a esta análise.</p>
+              </>}
+          </section>}
 
           {activeNav === 'Fontes e metodologia' && <section id="section-methodology" className="panel analysis-panel source-methodology">
             <div className="panel-heading"><div><span className="panel-kicker">TRANSPARÊNCIA DOS DADOS</span><h2>Fontes e metodologia</h2><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p></div></div>
