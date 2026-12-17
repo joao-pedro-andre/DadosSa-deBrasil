@@ -236,15 +236,7 @@ function App() {
               <h1>{activeNav === 'Visão geral' ? 'Panorama da saúde no Brasil' : activeNav}</h1>
               <p>Acompanhe indicadores epidemiológicos e séries históricas em um só lugar.</p>
             </div>
-            <button className="export-button" onClick={() => {
-              const csv = ['doenca,ano,metrica,valor,status', ...filtered.map(r => {
-                const d = diseases.find(x => x.id === r.disease_id)?.name ?? ''
-                return [d, r.reference_year, r.metric, r.value, r.data_status].join(',')
-              })].join('\n')
-              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a'); a.href = url; a.download = 'dadossaude-brasil.csv'; a.click(); URL.revokeObjectURL(url)
-            }}><ArrowDownToLine size={16}/> Exportar dados</button>
+            <div className="export-actions"><button className="export-button" onClick={() => downloadDataset(exportRows, diseases, 'csv')}><ArrowDownToLine size={16}/> CSV</button><button className="export-button" onClick={() => downloadDataset(exportRows, diseases, 'xls')}><ArrowDownToLine size={16}/> Excel</button></div>
           </section>
 
           <section className="filter-bar">
