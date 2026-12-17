@@ -10,6 +10,7 @@ on:
         options:
           - dengue
           - respiratorias
+          - tuberculose
           - todos
         default: dengue
       ano_inicial:
@@ -58,6 +59,12 @@ jobs:
           START_YEAR: ${{ inputs.ano_inicial }}
           END_YEAR: ${{ inputs.ano_final }}
 
+      - name: Instalar leitor dos arquivos DBC
+        if: inputs.conjunto == 'tuberculose' || inputs.conjunto == 'todos'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pandas==2.2.3 pyreaddbc==2.0.4
+
       - name: Importar dengue municipal
         if: inputs.conjunto == 'dengue' || inputs.conjunto == 'todos'
         env:
@@ -73,3 +80,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           python scripts/import_srag_respiratory.py --start-year "${{ inputs.ano_inicial }}" --end-year "${{ inputs.ano_final }}"
+
+      - name: Importar tuberculose por UF e município
+        if: inputs.conjunto == 'tuberculose' || inputs.conjunto == 'todos'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python scripts/import_tuberculose_municipal.py --start-year "${{ inputs.ano_inicial }}" --end-year "${{ inputs.ano_final }}"
