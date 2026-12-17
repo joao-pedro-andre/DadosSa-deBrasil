@@ -9,7 +9,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
-type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; metric: string; value: number; data_status: string; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string }[] | null }
+type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; metric: string; value: number; data_status: string; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string } | null }
 
 const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
 const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
@@ -54,7 +54,7 @@ function App() {
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
     (selectedYear === 'all' || String(row.reference_year) === selectedYear) &&
-    (row.geographic_areas?.[0]?.ibge_code === selectedArea)
+    (row.geographic_areas?.ibge_code === selectedArea)
   ), [records, selectedDisease, selectedYear, selectedArea])
 
   const chartData = useMemo(() => {
@@ -65,10 +65,11 @@ function App() {
     return Array.from(byYear, ([year, value]) => ({ year, value })).sort((a, b) => a.year - b.year)
   }, [filtered])
 
-  const totalCases = filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
-  const totalDeaths = filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
+  const totalCases = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'cases').reduce((sum, r) => sum + Number(r.value), 0)
+  const totalDeaths = selectedDisease === 'all' ? null : filtered.filter(r => r.metric === 'deaths').reduce((sum, r) => sum + Number(r.value), 0)
   const lastYear = records.length ? Math.max(...records.map(r => r.reference_year)) : null
   const diseaseCount = diseases.length
+  const selectedAreaName = selectedArea === 'BR' ? 'Brasil' : records.find(r => r.geographic_areas?.ibge_code === selectedArea)?.geographic_areas?.name ?? 'Unidade federativa'
 
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
@@ -129,7 +130,7 @@ function App() {
           <section className="filter-bar">
             <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
             <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
-            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.[0]?.ibge_code, r.geographic_areas?.[0]?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.ibge_code, r.geographic_areas?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
             <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
             <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
           </section>
@@ -138,16 +139,16 @@ function App() {
           {error && <div className="notice warning"><AlertCircle size={18}/><div><b>Falha ao consultar o banco</b><span>{error}</span></div></div>}
 
           <section className="metric-grid">
-            <MetricCard label="CASOS REGISTRADOS" value={loading ? '—' : totalCases ? totalCases.toLocaleString('pt-BR') : '—'} icon={Activity} tone="blue" foot="Soma dos registros disponíveis" />
-            <MetricCard label="ÓBITOS REGISTRADOS" value={loading ? '—' : totalDeaths ? totalDeaths.toLocaleString('pt-BR') : '—'} icon={HeartPulse} tone="red" foot="Soma dos registros disponíveis" />
+            <MetricCard label="CASOS REGISTRADOS" value={loading ? '—' : totalCases === null ? '—' : totalCases.toLocaleString('pt-BR')} icon={Activity} tone="blue" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Casos prováveis registrados'} />
+            <MetricCard label="ÓBITOS REGISTRADOS" value={loading ? '—' : totalDeaths === null ? '—' : totalDeaths.toLocaleString('pt-BR')} icon={HeartPulse} tone="red" foot={selectedDisease === 'all' ? 'Selecione uma doença para ver o total' : 'Óbitos registrados'} />
             <MetricCard label="DOENÇAS MONITORADAS" value={loading ? '—' : String(diseaseCount || 9).padStart(2, '0')} icon={Stethoscope} tone="green" foot="Doenças no escopo do observatório" />
             <MetricCard label="ÚLTIMO ANO DISPONÍVEL" value={loading ? '—' : lastYear ? String(lastYear) : '—'} icon={TrendingUp} tone="purple" foot="Conforme registros importados" />
           </section>
 
           <section className="content-grid">
             <div className="panel chart-panel">
-              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Casos prováveis por ano — {selectedArea === 'BR' ? 'Brasil' : 'Bahia'}</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
-              {filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), 'Casos prováveis']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
+              <div className="panel-heading"><div><span className="panel-kicker">SÉRIE HISTÓRICA</span><h2>Evolução dos indicadores</h2><p>Casos prováveis por ano — {selectedAreaName}</p></div><button className="icon-button" aria-label="Ajuda"><CircleHelp size={18}/></button></div>
+              {selectedDisease === 'all' ? <EmptyState title="Selecione uma doença" text="Os indicadores de doenças diferentes não são somados, pois podem ter definições e critérios distintos."/> : filtered.length === 0 ? <EmptyState title="Ainda não há séries históricas" text="Assim que os dados oficiais forem importados para o banco, os gráficos por ano aparecerão aqui."/> : chartData.length > 0 ? <div style={{ width: '100%', height: 290, marginTop: 18 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 18, left: 8, bottom: 4 }}><CartesianGrid stroke="#e8eef3" strokeDasharray="4 4" vertical={false}/><XAxis dataKey="year" tick={{ fill: '#718096', fontSize: 12 }} tickLine={false} axisLine={false}/><YAxis tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(Number(value))} tick={{ fill: '#718096', fontSize: 11 }} tickLine={false} axisLine={false} width={58}/><Tooltip formatter={(value) => [Number(value).toLocaleString('pt-BR'), 'Casos prováveis']} labelFormatter={(label) => `Ano ${label}`}/><Line type="monotone" dataKey="value" name="Casos prováveis" stroke="#177f85" strokeWidth={3} dot={{ r: 3, fill: '#177f85', strokeWidth: 0 }} activeDot={{ r: 6 }}/></LineChart></ResponsiveContainer></div> : <div className="data-table-wrap"><table><thead><tr><th>Ano</th><th>Métrica</th><th>Valor</th><th>Status</th></tr></thead><tbody>{filtered.slice(0, 12).map(r => <tr key={r.id}><td>{r.reference_year}</td><td>{r.metric}</td><td>{Number(r.value).toLocaleString('pt-BR')}</td><td><span className="status">{r.data_status}</span></td></tr>)}</tbody></table></div>}
               <div className="chart-foot"><span><i className="legend-dot"/> Registros disponíveis</span><span>Fonte: Ministério da Saúde / SINAN</span></div>
             </div>
             <div className="panel source-panel">
@@ -166,7 +167,7 @@ function App() {
           </section>
 
           <section className="bottom-grid">
-            <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Explore os indicadores por estado e município quando a base geográfica estiver integrada.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
+            <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. A visualização cartográfica e o detalhamento municipal serão as próximas etapas.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <div className="panel bottom-card"><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">DOCUMENTAÇÃO</span></div></div>
           </section>
 
