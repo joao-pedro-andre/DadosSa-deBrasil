@@ -3,7 +3,7 @@ import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2, MapPin,
   HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
-  SlidersHorizontal, Stethoscope, Syringe, TrendingUp
+  SlidersHorizontal, Stethoscope, Syringe, TrendingUp, Accessibility, X, RotateCcw
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import brazil from '@svg-maps/brazil'
@@ -34,6 +34,28 @@ function App() {
   const [compareDiseaseB, setCompareDiseaseB] = useState('')
   const [compareMetric, setCompareMetric] = useState<'cases' | 'deaths'>('cases')
   const [detailDiseaseId, setDetailDiseaseId] = useState<string | null>(null)
+  const [accessibilityOpen, setAccessibilityOpen] = useState(false)
+  const [largeText, setLargeText] = useState(false)
+  const [highContrast, setHighContrast] = useState(false)
+  const [grayscale, setGrayscale] = useState(false)
+  const [readableFont, setReadableFont] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('dadossaude-accessibility') || '{}')
+      setLargeText(Boolean(saved.largeText))
+      setHighContrast(Boolean(saved.highContrast))
+      setGrayscale(Boolean(saved.grayscale))
+      setReadableFont(Boolean(saved.readableFont))
+      setReducedMotion(Boolean(saved.reducedMotion))
+    } catch { /* Preferências inválidas não impedem o uso do painel. */ }
+  }, [])
+
+  useEffect(() => {
+    const preferences = { largeText, highContrast, grayscale, readableFont, reducedMotion }
+    try { window.localStorage.setItem('dadossaude-accessibility', JSON.stringify(preferences)) } catch { /* Armazenamento pode estar indisponível. */ }
+  }, [largeText, highContrast, grayscale, readableFont, reducedMotion])
 
   useEffect(() => {
     const targetIds: Record<string, string> = {
@@ -202,7 +224,8 @@ function App() {
   ]
 
   return (
-    <div className="app-shell">
+    <div className={['app-shell', largeText ? 'accessibility-large-text' : '', highContrast ? 'accessibility-high-contrast' : '', grayscale ? 'accessibility-grayscale' : '', readableFont ? 'accessibility-readable-font' : '', reducedMotion ? 'accessibility-reduced-motion' : ''].filter(Boolean).join(' ')}>
+      <a className="skip-link" href="#main-content">Pular para o conteúdo principal</a>
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-mark"><Activity size={21} strokeWidth={2.5} /></div>
@@ -224,7 +247,7 @@ function App() {
       </aside>
 
       {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Fechar menu" />}
-      <main className="main-content">
+      <main id="main-content" className="main-content" tabIndex={-1}>
         <header className="topbar">
           <button className="menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu size={21}/></button>
           <div className="breadcrumb">Painel <span>/</span> <b>{activeNav}</b></div>
@@ -462,6 +485,27 @@ function App() {
             <div className="panel bottom-card"><div className="bottom-icon"><Globe2 size={19}/></div><div><b>Visão territorial</b><p>Os dados estaduais já estão integrados. O mapa estadual e os limites municipais interativos já estão disponíveis. A camada epidemiológica municipal será ativada conforme a entrada de dados oficiais nesse nível.</p><span className="coming-soon">EM PREPARAÇÃO</span></div></div>
             <button className="panel bottom-card" onClick={() => setActiveNav("Fontes e metodologia")}><div className="bottom-icon"><FileText size={19}/></div><div><b>Fontes e metodologia</b><p>Cada indicador terá origem, definição, período de referência e status de atualização.</p><span className="coming-soon">CONSULTAR DOCUMENTAÇÃO →</span></div></button>
           </section>}          <footer><span>© 2026 DadosSaúde Brasil</span><span>Informação epidemiológica com transparência e responsabilidade.</span></footer>
+          <section className="accessibility-panel-wrap" aria-label="Ferramentas de acessibilidade">
+            {accessibilityOpen && <div className="accessibility-panel" id="accessibility-panel" role="dialog" aria-modal="false" aria-labelledby="accessibility-title">
+              <div className="accessibility-panel-heading">
+                <div><span className="panel-kicker">PERSONALIZE SUA EXPERIÊNCIA</span><h2 id="accessibility-title">Acessibilidade</h2></div>
+                <button className="accessibility-close" onClick={() => setAccessibilityOpen(false)} aria-label="Fechar painel de acessibilidade"><X size={18}/></button>
+              </div>
+              <p className="accessibility-description">Ajustes visuais aplicados somente neste navegador e salvos para sua próxima visita.</p>
+              <div className="accessibility-options">
+                <button type="button" aria-pressed={largeText} onClick={() => setLargeText(v => !v)}><span><b>Texto ampliado</b><small>Aumenta o tamanho geral da interface</small></span><i>{largeText ? 'Ativado' : 'Desativado'}</i></button>
+                <button type="button" aria-pressed={highContrast} onClick={() => setHighContrast(v => !v)}><span><b>Alto contraste</b><small>Reforça bordas e contraste dos textos</small></span><i>{highContrast ? 'Ativado' : 'Desativado'}</i></button>
+                <button type="button" aria-pressed={grayscale} onClick={() => setGrayscale(v => !v)}><span><b>Escala de cinza</b><small>Remove as cores da página</small></span><i>{grayscale ? 'Ativado' : 'Desativado'}</i></button>
+                <button type="button" aria-pressed={readableFont} onClick={() => setReadableFont(v => !v)}><span><b>Fonte de leitura</b><small>Usa uma fonte sem serifa mais simples</small></span><i>{readableFont ? 'Ativado' : 'Desativado'}</i></button>
+                <button type="button" aria-pressed={reducedMotion} onClick={() => setReducedMotion(v => !v)}><span><b>Reduzir animações</b><small>Desativa movimentos e transições decorativas</small></span><i>{reducedMotion ? 'Ativado' : 'Desativado'}</i></button>
+              </div>
+              <button className="accessibility-reset" type="button" onClick={() => { setLargeText(false); setHighContrast(false); setGrayscale(false); setReadableFont(false); setReducedMotion(false) }}><RotateCcw size={15}/> Restaurar padrão</button>
+              <p className="accessibility-help">Dica: use Tab para navegar, Enter ou Espaço para ativar controles e Shift + Tab para voltar.</p>
+            </div>}
+            <button className="accessibility-trigger" type="button" aria-label="Abrir ferramentas de acessibilidade" aria-expanded={accessibilityOpen} aria-controls="accessibility-panel" onClick={() => setAccessibilityOpen(v => !v)}>
+              {accessibilityOpen ? <X size={22}/> : <Accessibility size={23}/>}<span>Acessibilidade</span>
+            </button>
+          </section>
         </div>
       </main>
     </div>
