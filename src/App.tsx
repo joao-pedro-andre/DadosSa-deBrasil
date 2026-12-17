@@ -9,7 +9,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Disease = { id: string; slug: string; name: string; description: string | null }
-type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; metric: string; value: number; data_status: string; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string } | null }
+type RecordRow = { id: number; disease_id: string; geographic_area_id: string; reference_year: number; metric: string; value: number; data_status: string; geographic_areas: { ibge_code: string; name: string; state_uf: string | null; area_type: string }[] | null }
 
 const diseaseIcons = [Activity, Activity, Activity, HeartPulse, Syringe, Activity, Stethoscope, Stethoscope, Activity]
 const years = Array.from({ length: 17 }, (_, i) => String(2010 + i))
@@ -54,7 +54,7 @@ function App() {
   const filtered = useMemo(() => records.filter((row) =>
     (selectedDisease === 'all' || row.disease_id === selectedDisease) &&
     (selectedYear === 'all' || String(row.reference_year) === selectedYear) &&
-    (row.geographic_areas?.ibge_code === selectedArea)
+    (row.geographic_areas?.[0]?.ibge_code === selectedArea)
   ), [records, selectedDisease, selectedYear, selectedArea])
 
   const chartData = useMemo(() => {
@@ -129,7 +129,7 @@ function App() {
           <section className="filter-bar">
             <div className="filter-heading"><SlidersHorizontal size={17}/><b>Filtros</b></div>
             <label>DOENÇA<select value={selectedDisease} onChange={e => setSelectedDisease(e.target.value)}><option value="all">Todas as doenças</option>{diseases.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select><ChevronDown size={14}/></label>
-            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.ibge_code, r.geographic_areas?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
+            <label>LOCALIDADE<select value={selectedArea} onChange={e => setSelectedArea(e.target.value)}><option value="BR">Brasil</option>{Array.from(new Map(records.map(r => [r.geographic_areas?.[0]?.ibge_code, r.geographic_areas?.[0]?.name])).entries()).filter(([code]) => code && code !== 'BR').map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select><ChevronDown size={14}/></label>
             <label>ANO<select value={selectedYear} onChange={e => setSelectedYear(e.target.value)}><option value="all">Todo o período</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select><ChevronDown size={14}/></label>
             <div className="filter-note"><Filter size={14}/> Filtros aplicados automaticamente</div>
           </section>
