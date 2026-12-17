@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, AlertCircle, ArrowDownToLine, BarChart3, BookOpen,
   ChevronDown, CircleHelp, Database, FileText, Filter, Globe2,
-  HeartPulse, LayoutDashboard, Map, Menu, Search, ShieldCheck,
+  HeartPulse, LayoutDashboard, Map as MapIcon, Menu, Search, ShieldCheck,
   SlidersHorizontal, Stethoscope, Syringe, TrendingUp
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
@@ -69,7 +69,7 @@ function App() {
   const navItems = [
     { label: 'Visão geral', icon: LayoutDashboard },
     { label: 'Doenças', icon: HeartPulse },
-    { label: 'Mapa epidemiológico', icon: Map },
+    { label: 'Mapa epidemiológico', icon: MapIcon },
     { label: 'Fontes de dados', icon: Database },
     { label: 'Metodologia', icon: BookOpen },
   ]
