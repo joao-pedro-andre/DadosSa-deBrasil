@@ -199,8 +199,26 @@ def main():
     print(f"Registrando {len(municipalities):,} municípios no Supabase...")
     for batch in batches(municipalities):
         supabase_request(base,key,"geographic_areas?on_conflict=ibge_code",batch,"POST","resolution=merge-duplicates,return=minimal")
-    areas = supabase_request(base,key,"geographic_areas?select=id,ibge_code&area_type=eq.municipality&limit=10000")
+    # O PostgREST pode limitar respostas a 1.000 linhas mesmo quando limit=10000.
+    # Paginar evita importar apenas os primeiros municípios (por código IBGE), deixando
+    # estados como a Bahia sem IDs disponíveis para associar os registros epidemiológicos.
+    areas = []
+    page_size = 1000
+    for offset in range(0, 6000, page_size):
+        page = supabase_request(
+            base,
+            key,
+            f"geographic_areas?select=id,ibge_code&area_type=eq.municipality&order=ibge_code.asc&limit={page_size}&offset={offset}"
+        )
+        if not page:
+            break
+        areas.extend(page)
+        if len(page) < page_size:
+            break
     area_ids = {a["ibge_code"]:a["id"] for a in areas}
+    print(f"  {len(area_ids):,} municípios encontrados para vincular os registros.")
+    if len(area_ids) < 5000:
+        raise RuntimeError(f"Consulta de municípios incompleta: somente {len(area_ids)} IDs carregados.")
     totals = Counter()
     for year in range(args.start_year,args.end_year+1):
         try:
