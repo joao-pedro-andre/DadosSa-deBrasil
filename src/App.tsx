@@ -282,17 +282,17 @@ function App() {
   const municipalityOptions = municipalityAreas.map(area => [area.id, { name: area.name, uf: area.state_uf ?? '', ibge: area.ibge_code }] as [string, { name: string; uf: string; ibge: string }])
     .sort((a,b) => a[1].name.localeCompare(b[1].name, 'pt-BR') || a[1].uf.localeCompare(b[1].uf))
   const normalizeMunicipalitySearch = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+  const defaultMunicipalityA = municipalityOptions.find(([id, info]) => info.name.toLocaleLowerCase('pt-BR') === 'salvador' && info.uf === 'BA')?.[0] ?? municipalityOptions[0]?.[0] ?? ''
+  const activeMunicipalityA = municipalityOptions.some(([id]) => id === municipalityCompareA) ? municipalityCompareA : defaultMunicipalityA
+  const defaultMunicipalityB = municipalityOptions.find(([id]) => id !== activeMunicipalityA)?.[0] ?? ''
+  const activeMunicipalityB = municipalityOptions.some(([id]) => id === municipalityCompareB && id !== activeMunicipalityA)
+    ? municipalityCompareB : defaultMunicipalityB
   const filteredMunicipalityOptionsA = municipalityOptions.filter(([id, info]) =>
     id === activeMunicipalityA || `${info.name} ${info.uf} ${info.ibge}`.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalizeMunicipalitySearch(municipalitySearchA))
   )
   const filteredMunicipalityOptionsB = municipalityOptions.filter(([id, info]) => id !== activeMunicipalityA && (
     id === activeMunicipalityB || `${info.name} ${info.uf} ${info.ibge}`.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(normalizeMunicipalitySearch(municipalitySearchB))
   ))
-  const defaultMunicipalityA = municipalityOptions.find(([id, info]) => info.name.toLocaleLowerCase('pt-BR') === 'salvador' && info.uf === 'BA')?.[0] ?? municipalityOptions[0]?.[0] ?? ''
-  const activeMunicipalityA = municipalityOptions.some(([id]) => id === municipalityCompareA) ? municipalityCompareA : defaultMunicipalityA
-  const defaultMunicipalityB = municipalityOptions.find(([id]) => id !== activeMunicipalityA)?.[0] ?? ''
-  const activeMunicipalityB = municipalityOptions.some(([id]) => id === municipalityCompareB && id !== activeMunicipalityA)
-    ? municipalityCompareB : defaultMunicipalityB
   const availableMunicipalityRows = municipalityRecords.filter(r =>
     (selectedYear === 'all' || String(r.reference_year) === selectedYear)
   )
