@@ -121,3 +121,29 @@ A configuração de banco correspondente está documentada em `supabase/manual/m
 - Totais municipais não devem ser somados aos totais estaduais ou nacionais das séries já existentes: as séries são mantidas separadas por nível geográfico e definição de fonte.
 
 A estrutura de banco usa a chave única doença + área geográfica + ano + período + métrica para permitir reimportações sem duplicar os agregados.
+
+### Importação municipal pelo GitHub Actions (sem usar o CMD)
+
+O repositório inclui o fluxo **Importar dados municipais** em GitHub Actions. Ele executa os importadores na nuvem e grava os agregados no Supabase.
+
+**Configuração única (necessária):**
+
+1. Abra o repositório no GitHub e entre em **Settings → Secrets and variables → Actions**.
+2. Clique em **New repository secret** e crie:
+   - `SUPABASE_URL`: URL do projeto Supabase (ex.: `https://SEU-PROJETO.supabase.co`).
+   - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta de serviço do projeto Supabase.
+3. Nunca coloque a chave de serviço em arquivos do projeto, no frontend, em commits ou em mensagens. O GitHub Actions a recebe como segredo e só a disponibiliza durante a execução do importador.
+
+**Como importar:**
+
+1. No GitHub, abra a aba **Actions**.
+2. Selecione **Importar dados municipais**.
+3. Clique em **Run workflow**.
+4. Escolha `dengue`, `respiratorias` (Influenza e COVID-19) ou `todos`.
+5. Informe o ano inicial e final (entre 2010 e 2026) e confirme em **Run workflow**.
+6. Abra a execução para acompanhar os logs. Um erro deixa a execução marcada como falha; uma execução concluída indica que o script terminou.
+
+A importação municipal de dengue usa casos prováveis por município de residência. O importador respiratório usa hospitalizações e óbitos por SRAG classificados como Influenza/COVID-19, também por município de residência. Os scripts enviam somente totais agregados, fazem upsert e preservam as regras metodológicas documentadas acima.
+
+**Importante:** a primeira configuração dos dois segredos é manual. Depois disso, as importações podem ser iniciadas pela aba Actions sem baixar o repositório, instalar Python ou executar comandos no computador. O fluxo é manual sob demanda; atualizações agendadas serão habilitadas depois da validação das primeiras execuções.
+
